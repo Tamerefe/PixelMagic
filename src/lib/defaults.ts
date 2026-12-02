@@ -4,6 +4,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
   snoozeUntil: null,
   newYearMoment: true,
+  reactions: { enabled: true, like: true, share: true, save: true, comment: false },
   autoActivate: true,
   pinnedThemeId: null,
   language: 'en',

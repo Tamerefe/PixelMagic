@@ -1,13 +1,15 @@
-// Packages dist/ into release/pixelmagic-v<version>.zip, ready to upload to the Chrome Web Store
+// Usage: node scripts/zip.mjs <build dir> <name>  →  release/<name>-v<version>.zip
+// Packages a build, ready to upload to the Chrome Web Store or addons.mozilla.org
 // (manifest.json at the zip root, forward-slash paths). Pure Node — no external zip tool needed.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { crc32, deflateRawSync } from 'node:zlib';
 
 const root = join(import.meta.dirname, '..');
-const dist = join(root, 'dist');
+const [dirArg = 'dist', nameArg = 'pixelmagic'] = process.argv.slice(2);
+const dist = join(root, dirArg);
 if (!existsSync(join(dist, 'manifest.json'))) {
-  console.error('dist/manifest.json not found — run "npm run build" first.');
+  console.error(`${dirArg}/manifest.json not found — run "npm run build" first.`);
   process.exit(1);
 }
 
@@ -61,6 +63,6 @@ end.writeUInt32LE(offset, 16);
 
 const { version } = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'));
 mkdirSync(join(root, 'release'), { recursive: true });
-const out = join(root, 'release', `pixelmagic-v${version}.zip`);
+const out = join(root, 'release', `${nameArg}-v${version}.zip`);
 writeFileSync(out, Buffer.concat([...locals, ...centrals, end]));
-console.log(`✓ release/pixelmagic-v${version}.zip  (${files.length} files, ${(statSync(out).size / 1024).toFixed(0)} KB)`);
+console.log(`✓ release/${nameArg}-v${version}.zip  (${files.length} files, ${(statSync(out).size / 1024).toFixed(0)} KB)`);

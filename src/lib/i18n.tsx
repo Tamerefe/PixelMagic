@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { isFirefox } from './platform';
 import type { Lang, Localized } from './types';
 
 const en = {
@@ -83,6 +84,24 @@ const en = {
   'settings.shortcutChange': 'Change',
   'settings.shortcutUnset': 'Not set',
   'moment.happy': 'Happy New Year',
+  'settings.reactions': 'Celebration reactions',
+  'settings.reactionsSub': 'A small themed burst when you like, share or save something — the website itself is never changed.',
+  'settings.reactionsOn': 'Turn on celebration reactions',
+  'settings.reactionsNote': 'Buttons are recognised by their accessibility labels, so it works on most sites without touching them. Pauses on memorial days, when snoozed and with “reduce motion”.',
+  'settings.react.like': 'Like & favorite',
+  'settings.react.likeSub': 'Like, heart, favorite and upvote buttons',
+  'settings.react.share': 'Share & repost',
+  'settings.react.shareSub': 'Share, repost and retweet buttons',
+  'settings.react.save': 'Save & bookmark',
+  'settings.react.saveSub': 'Save, bookmark and watch-later buttons',
+  'settings.react.comment': 'Reply & send',
+  'settings.react.commentSub': 'Reply, comment and send buttons — off by default',
+  'settings.reactionsTry': 'Try it:',
+  'settings.demo.like': 'Like',
+  'settings.demo.share': 'Share',
+  'settings.demo.save': 'Save',
+  'settings.demo.comment': 'Reply',
+  'sites.col.reactions': 'Reactions',
   'gallery.title': 'Theme Gallery',
   'gallery.subtitle': 'Hand-crafted decorations for the moments that matter — they appear automatically on the right day.',
   'gallery.search': 'Search themes…',
@@ -350,6 +369,24 @@ const tr: Record<TKey, string> = {
   'settings.shortcutChange': 'Değiştir',
   'settings.shortcutUnset': 'Atanmamış',
   'moment.happy': 'Mutlu Yıllar',
+  'settings.reactions': 'Kutlama tepkileri',
+  'settings.reactionsSub': 'Bir şeyi beğendiğinde, paylaştığında ya da kaydettiğinde temaya uygun küçük bir patlama — sitenin kendisine hiç dokunulmaz.',
+  'settings.reactionsOn': 'Kutlama tepkilerini aç',
+  'settings.reactionsNote': 'Düğmeler erişilebilirlik etiketlerinden tanınır; bu sayede düğmelere dokunmadan çoğu sitede çalışır. Anma günlerinde, ertelendiğinde ve “hareketi azalt” açıkken durur.',
+  'settings.react.like': 'Beğeni & favori',
+  'settings.react.likeSub': 'Beğen, kalp, favori ve artı oy düğmeleri',
+  'settings.react.share': 'Paylaş & yeniden paylaş',
+  'settings.react.shareSub': 'Paylaş, yeniden paylaş ve retweet düğmeleri',
+  'settings.react.save': 'Kaydet & yer imi',
+  'settings.react.saveSub': 'Kaydet, yer imi ve sonra izle düğmeleri',
+  'settings.react.comment': 'Yanıtla & gönder',
+  'settings.react.commentSub': 'Yanıtla, yorum yap ve gönder düğmeleri — varsayılan olarak kapalı',
+  'settings.reactionsTry': 'Dene:',
+  'settings.demo.like': 'Beğen',
+  'settings.demo.share': 'Paylaş',
+  'settings.demo.save': 'Kaydet',
+  'settings.demo.comment': 'Yanıtla',
+  'sites.col.reactions': 'Tepkiler',
   'gallery.title': 'Tema Galerisi',
   'gallery.subtitle': 'Önemli anlar için özenle hazırlanmış süslemeler — doğru günde kendiliğinden belirir.',
   'gallery.search': 'Tema ara…',
@@ -535,6 +572,24 @@ const tr: Record<TKey, string> = {
 
 const DICTS: Record<Lang, Record<TKey, string>> = { en, tr };
 
+/** Strings that name the browser. Kept whole (not templated) because Turkish suffixes depend on the name. */
+const FIREFOX: Record<Lang, Partial<Record<TKey, string>>> = {
+  en: {
+    'popup.siteRestricted': 'Firefox doesn’t allow decorations here',
+    'sites.statusRestricted': 'Firefox doesn’t allow add-ons on this page',
+    'settings.permManage': 'Manage in Firefox',
+    'settings.privacy2': 'Your preferences are stored in Firefox and synced only through your own Mozilla account.',
+    'settings.rate': 'Rate on Firefox Add-ons',
+  },
+  tr: {
+    'popup.siteRestricted': 'Firefox burada süslemeye izin vermiyor',
+    'sites.statusRestricted': 'Firefox bu sayfada eklentilere izin vermiyor',
+    'settings.permManage': 'Firefox’ta yönet',
+    'settings.privacy2': 'Tercihlerin Firefox’ta saklanır ve yalnızca kendi Mozilla hesabın üzerinden eşitlenir.',
+    'settings.rate': 'Firefox Eklentileri’nde puan ver',
+  },
+};
+
 export interface I18n {
   lang: Lang;
   locale: string;
@@ -544,7 +599,7 @@ export interface I18n {
 }
 
 export function makeI18n(lang: Lang): I18n {
-  const dict = DICTS[lang];
+  const dict = isFirefox ? { ...DICTS[lang], ...FIREFOX[lang] } : DICTS[lang];
   const locale = lang === 'tr' ? 'tr-TR' : 'en-US';
   return {
     lang,

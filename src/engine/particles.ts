@@ -17,7 +17,7 @@ export interface ParticleOptions {
   maxFps: number;
 }
 
-interface P {
+export interface ShapeParticle {
   kind: ParticleKind;
   x: number;
   y: number;
@@ -69,8 +69,8 @@ const BASE_COUNT: Record<ParticleKind, number> = {
 
 export class ParticleField {
   private ctx: CanvasRenderingContext2D;
-  private ps: P[] = [];
-  private sparks: P[] = [];
+  private ps: ShapeParticle[] = [];
+  private sparks: ShapeParticle[] = [];
   private rockets: Rocket[] = [];
   private w = 0;
   private h = 0;
@@ -166,11 +166,11 @@ export class ParticleField {
     return Math.random() < 0.5 ? rand(0, band) : rand(this.w - band, this.w);
   }
 
-  private spawn(kind: ParticleKind, anywhere: boolean): P {
+  private spawn(kind: ParticleKind, anywhere: boolean): ShapeParticle {
     const s = this.opts.scale;
     const st = STYLE[this.opts.style];
     const sp = (0.4 + this.opts.intensity * 1.2) * st.speed;
-    const base: P = {
+    const base: ShapeParticle = {
       kind,
       x: this.spawnX(),
       y: anywhere ? rand(0, this.h) : rand(-40, -10),
@@ -335,137 +335,141 @@ export class ParticleField {
     ctx.globalAlpha = 1;
   }
 
-  private drawParticle(p: P) {
-    const { ctx } = this;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.globalAlpha = p.alpha;
-    ctx.fillStyle = p.color;
-    ctx.strokeStyle = p.color;
-    switch (p.kind) {
-      case 'snow':
-        if (p.size > 3.8 * this.opts.scale) {
-          ctx.rotate(p.rot);
-          const lw = Math.max(0.8, p.size * 0.22);
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          for (let i = 0; i < 3; i++) {
-            const a = (i * Math.PI) / 3;
-            ctx.moveTo(Math.cos(a) * p.size, Math.sin(a) * p.size);
-            ctx.lineTo(-Math.cos(a) * p.size, -Math.sin(a) * p.size);
-          }
-          // Soft blue-grey halo keeps white flakes visible on light websites.
-          ctx.strokeStyle = SNOW_EDGE;
-          ctx.lineWidth = lw + 1.6;
-          ctx.stroke();
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = lw;
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = SNOW_EDGE;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * 0.6 + 0.8, 0, TAU);
-          ctx.fill();
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * 0.6, 0, TAU);
-          ctx.fill();
-        }
-        break;
-      case 'heart': {
-        ctx.rotate(Math.sin(p.phase * 2) * 0.25);
-        heartPath(ctx, p.size);
-        ctx.fill();
-        break;
-      }
-      case 'confetti': {
-        ctx.rotate(p.rot);
-        const flip = Math.cos(p.phase * 8);
-        ctx.scale(1, flip);
-        ctx.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6);
-        break;
-      }
-      case 'leaf': {
-        ctx.rotate(p.rot);
-        ctx.scale(1, 0.75 + Math.sin(p.phase * 4) * 0.25);
-        ctx.beginPath();
-        ctx.moveTo(0, -p.size);
-        ctx.quadraticCurveTo(p.size * 0.8, -p.size * 0.2, 0, p.size);
-        ctx.quadraticCurveTo(-p.size * 0.8, -p.size * 0.2, 0, -p.size);
-        ctx.fill();
-        ctx.globalAlpha = p.alpha * 0.5;
-        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(0, -p.size * 0.8);
-        ctx.lineTo(0, p.size * 1.15);
-        ctx.stroke();
-        break;
-      }
-      case 'petal': {
-        ctx.rotate(p.rot);
-        ctx.scale(1, 0.6 + Math.abs(Math.sin(p.phase * 3)) * 0.4);
-        ctx.beginPath();
-        ctx.moveTo(0, -p.size);
-        ctx.bezierCurveTo(p.size, -p.size * 0.6, p.size * 0.6, p.size, 0, p.size * 0.7);
-        ctx.bezierCurveTo(-p.size * 0.6, p.size, -p.size, -p.size * 0.6, 0, -p.size);
-        ctx.fill();
-        break;
-      }
-      case 'sparkle': {
-        const k = Math.sin((p.life / p.maxLife) * Math.PI);
-        ctx.globalAlpha = k * 0.95;
-        ctx.rotate(p.rot * 0.3);
-        sparklePath(ctx, p.size * (0.6 + k * 0.6));
-        ctx.fill();
-        break;
-      }
-      case 'crescent': {
-        ctx.rotate(Math.sin(p.phase * 2) * 0.3);
-        const r = p.size;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, TAU);
-        ctx.arc(r * 0.28, 0, r * 0.8, 0, TAU, true);
-        ctx.fill('evenodd');
-        sparklePath(ctx, r * 0.32, r * 0.95, 0);
-        ctx.fill();
-        break;
-      }
-      case 'balloon': {
-        ctx.rotate(Math.sin(p.phase * 2) * 0.12);
-        const r = p.size;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 0.82, r, 0, 0, TAU);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.15, r);
-        ctx.lineTo(r * 0.15, r);
-        ctx.lineTo(0, r * 1.12);
-        ctx.fill();
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.ellipse(-r * 0.3, -r * 0.35, r * 0.18, r * 0.3, -0.4, 0, TAU);
-        ctx.fill();
-        ctx.globalAlpha = 0.5;
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 0.7;
-        ctx.beginPath();
-        ctx.moveTo(0, r * 1.12);
-        ctx.quadraticCurveTo(r * 0.3, r * 1.7, -r * 0.1, r * 2.4);
-        ctx.stroke();
-        break;
-      }
-      case 'bat': {
-        const flap = Math.sin(performance.now() / 90 + p.phase * 10);
-        if (p.vx < 0) ctx.scale(-1, 1);
-        batPath(ctx, p.size, flap);
-        ctx.fill();
-        break;
-      }
-    }
-    ctx.restore();
+  private drawParticle(p: ShapeParticle) {
+    drawShape(this.ctx, p, this.opts.scale);
   }
+}
+
+/** Draws one particle (shared by the falling field and click bursts). */
+export function drawShape(ctx: CanvasRenderingContext2D, p: ShapeParticle, scale: number) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.globalAlpha = p.alpha;
+  ctx.fillStyle = p.color;
+  ctx.strokeStyle = p.color;
+  switch (p.kind) {
+    case 'snow':
+      if (p.size > 3.8 * scale) {
+        ctx.rotate(p.rot);
+        const lw = Math.max(0.8, p.size * 0.22);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI) / 3;
+          ctx.moveTo(Math.cos(a) * p.size, Math.sin(a) * p.size);
+          ctx.lineTo(-Math.cos(a) * p.size, -Math.sin(a) * p.size);
+        }
+        // Soft blue-grey halo keeps white flakes visible on light websites.
+        ctx.strokeStyle = SNOW_EDGE;
+        ctx.lineWidth = lw + 1.6;
+        ctx.stroke();
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = SNOW_EDGE;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.6 + 0.8, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.6, 0, TAU);
+        ctx.fill();
+      }
+      break;
+    case 'heart': {
+      ctx.rotate(Math.sin(p.phase * 2) * 0.25);
+      heartPath(ctx, p.size);
+      ctx.fill();
+      break;
+    }
+    case 'confetti': {
+      ctx.rotate(p.rot);
+      const flip = Math.cos(p.phase * 8);
+      ctx.scale(1, flip);
+      ctx.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6);
+      break;
+    }
+    case 'leaf': {
+      ctx.rotate(p.rot);
+      ctx.scale(1, 0.75 + Math.sin(p.phase * 4) * 0.25);
+      ctx.beginPath();
+      ctx.moveTo(0, -p.size);
+      ctx.quadraticCurveTo(p.size * 0.8, -p.size * 0.2, 0, p.size);
+      ctx.quadraticCurveTo(-p.size * 0.8, -p.size * 0.2, 0, -p.size);
+      ctx.fill();
+      ctx.globalAlpha = p.alpha * 0.5;
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -p.size * 0.8);
+      ctx.lineTo(0, p.size * 1.15);
+      ctx.stroke();
+      break;
+    }
+    case 'petal': {
+      ctx.rotate(p.rot);
+      ctx.scale(1, 0.6 + Math.abs(Math.sin(p.phase * 3)) * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(0, -p.size);
+      ctx.bezierCurveTo(p.size, -p.size * 0.6, p.size * 0.6, p.size, 0, p.size * 0.7);
+      ctx.bezierCurveTo(-p.size * 0.6, p.size, -p.size, -p.size * 0.6, 0, -p.size);
+      ctx.fill();
+      break;
+    }
+    case 'sparkle': {
+      const k = Math.sin((p.life / p.maxLife) * Math.PI);
+      ctx.globalAlpha = k * 0.95;
+      ctx.rotate(p.rot * 0.3);
+      sparklePath(ctx, p.size * (0.6 + k * 0.6));
+      ctx.fill();
+      break;
+    }
+    case 'crescent': {
+      ctx.rotate(Math.sin(p.phase * 2) * 0.3);
+      const r = p.size;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TAU);
+      ctx.arc(r * 0.28, 0, r * 0.8, 0, TAU, true);
+      ctx.fill('evenodd');
+      sparklePath(ctx, r * 0.32, r * 0.95, 0);
+      ctx.fill();
+      break;
+    }
+    case 'balloon': {
+      ctx.rotate(Math.sin(p.phase * 2) * 0.12);
+      const r = p.size;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.82, r, 0, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.15, r);
+      ctx.lineTo(r * 0.15, r);
+      ctx.lineTo(0, r * 1.12);
+      ctx.fill();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.3, -r * 0.35, r * 0.18, r * 0.3, -0.4, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(0, r * 1.12);
+      ctx.quadraticCurveTo(r * 0.3, r * 1.7, -r * 0.1, r * 2.4);
+      ctx.stroke();
+      break;
+    }
+    case 'bat': {
+      const flap = Math.sin(performance.now() / 90 + p.phase * 10);
+      if (p.vx < 0) ctx.scale(-1, 1);
+      batPath(ctx, p.size, flap);
+      ctx.fill();
+      break;
+    }
+  }
+  ctx.restore();
 }
 
 function heartPath(ctx: CanvasRenderingContext2D, s: number) {

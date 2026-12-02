@@ -2,8 +2,12 @@ import type { Settings } from './types';
 
 export type SiteReason = 'active' | 'paused' | 'snoozed' | 'blocked' | 'not-allowed' | 'restricted' | 'no-theme';
 
-/** Pages where Chrome never lets extensions inject content. */
-const RESTRICTED = [/^chrome:/, /^chrome-extension:/, /^edge:/, /^about:/, /^view-source:/, /^https:\/\/chromewebstore\.google\.com/, /^https:\/\/chrome\.google\.com\/webstore/];
+/** Pages where Chrome, Edge or Firefox never let extensions inject content. */
+const RESTRICTED = [
+  /^chrome:/, /^chrome-extension:/, /^edge:/, /^about:/, /^view-source:/, /^moz-extension:/, /^resource:/,
+  /^https:\/\/chromewebstore\.google\.com/, /^https:\/\/chrome\.google\.com\/webstore/, /^https:\/\/microsoftedge\.microsoft\.com\/addons/,
+  /^https:\/\/addons\.mozilla\.org/, /^https:\/\/accounts\.firefox\.com/,
+];
 
 export function normalizeHost(input: string): string {
   let s = input.trim().toLowerCase();

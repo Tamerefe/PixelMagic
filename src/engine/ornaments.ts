@@ -298,6 +298,12 @@ const STATIC: Record<Exclude<OrnamentKind, 'lights' | 'bunting'>, () => Ornament
   },
 };
 
+/** Turns our own static SVG markup into a DOM node without innerHTML. */
+export function svgNode(markup: string): Element {
+  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
+  return document.importNode(doc.documentElement, true);
+}
+
 export function ornamentArt(kind: OrnamentKind, width = 1200): OrnamentArt {
   if (kind === 'lights') return lights(width);
   if (kind === 'bunting') return bunting(width);

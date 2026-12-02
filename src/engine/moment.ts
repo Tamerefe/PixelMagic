@@ -39,12 +39,15 @@ export function playNewYearMoment({ target, lang, reducedMotion, happyText, year
   host.setAttribute('aria-hidden', 'true');
   Object.assign(host.style, { position: 'fixed', inset: '0', zIndex: '2147483647', pointerEvents: 'none', display: 'block' });
   const shadow = host.attachShadow({ mode: 'closed' });
-  shadow.innerHTML = `<style>${CSS}</style><div class="root" lang="${lang}"><div class="veil"></div><canvas></canvas><div class="stage"></div></div>`;
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  const root = el('div', 'root');
+  root.lang = lang;
+  const canvas = document.createElement('canvas');
+  const stage = el('div', 'stage');
+  root.append(el('div', 'veil'), canvas, stage);
+  shadow.append(style, root);
   (document.body ?? document.documentElement).appendChild(host);
-
-  const root = shadow.querySelector('.root') as HTMLDivElement;
-  const stage = shadow.querySelector('.stage') as HTMLDivElement;
-  const canvas = shadow.querySelector('canvas') as HTMLCanvasElement;
   requestAnimationFrame(() => root.classList.add('on'));
 
   const timers: number[] = [];
@@ -61,7 +64,9 @@ export function playNewYearMoment({ target, lang, reducedMotion, happyText, year
   };
 
   const celebrate = () => {
-    stage.innerHTML = `<div class="hello">${escape(happyText)} <b>${year}</b></div><div class="sub">${lang === 'tr' ? 'PixelMagic ile' : 'from PixelMagic'} ✦</div>`;
+    const hello = el('div', 'hello', `${happyText} `);
+    hello.append(el('b', '', String(year)));
+    stage.replaceChildren(hello, el('div', 'sub', `${lang === 'tr' ? 'PixelMagic ile' : 'from PixelMagic'} ✦`));
     if (!reducedMotion) {
       field = new ParticleField(canvas, {
         kinds: ['firework', 'confetti'],
@@ -84,7 +89,7 @@ export function playNewYearMoment({ target, lang, reducedMotion, happyText, year
   const tick = () => {
     const left = Math.ceil((target.getTime() - Date.now()) / 1000);
     if (left <= 0) return celebrate();
-    stage.innerHTML = `<div class="num">${left}</div>`;
+    stage.replaceChildren(el('div', 'num', String(left)));
     const msToNext = target.getTime() - Date.now() - (left - 1) * 1000;
     timers.push(window.setTimeout(tick, Math.max(30, msToNext)));
   };
@@ -93,8 +98,11 @@ export function playNewYearMoment({ target, lang, reducedMotion, happyText, year
   return finish;
 }
 
-function escape(s: string) {
-  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+function el(tag: string, className: string, text?: string) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
 
 /** Local midnight of the coming January 1st. */

@@ -1,62 +1,82 @@
 # PixelMagic — Make Every Day Special
 
-A Chrome extension (Manifest V3) that decorates the websites you visit for holidays and special days — snow at Christmas, flags on Republic Day, hearts on Valentine's Day — without getting in the way of the page.
+A browser extension for **Chrome, Edge and Firefox** (Manifest V3) that decorates the websites you visit for holidays and special days — snow at Christmas, flags on Republic Day, hearts on Valentine's Day — without getting in the way of the page.
 
 ## Shortcuts & quick controls
 
-- **Alt+Shift+D** turns decorations on or off from any tab (change it at `chrome://extensions/shortcuts`).
+- **Alt+Shift+D** turns decorations on or off from any tab. Change it at `chrome://extensions/shortcuts` (Chrome/Edge) or in Firefox via *Add-ons → ⚙ → Manage Extension Shortcuts*.
 - **Snooze** for an hour or the rest of the day from the popup or by right-clicking the toolbar icon.
 - **Right-click any page** to turn decorations off or on for that site.
+- **Celebration reactions:** a small themed burst when you like, share, save or reply on any site — snowflakes at Christmas, hearts on Valentine's Day. Buttons are recognised by their accessibility labels and never modified; each kind can be switched off in Settings or per site.
 - **New Year's Eve:** a 10-second countdown and fireworks at midnight on the tab you're looking at (Settings → Animation preferences, with a "Try it" preview).
 
-## Chrome'a yükleme (Türkçe)
+## Kurulum (Türkçe)
 
-1. Bağımlılıkları kur ve eklentiyi derle:
-   ```
-   npm install
-   npm run build
-   ```
-2. Chrome'da adres çubuğuna `chrome://extensions` yaz.
-3. Sağ üstteki **Geliştirici modu**nu aç.
-4. **Paketlenmemiş öğe yükle**ye tıkla ve projedeki **`dist`** klasörünü seç.
-5. Araç çubuğundaki yapboz simgesinden PixelMagic'i sabitle. Kurulumdan sonra karşılama sayfası otomatik açılır.
+Önce bağımlılıkları kur ve derle. Tek komut hem Chrome hem Firefox sürümünü üretir:
 
-Kodda değişiklik yaptıktan sonra `npm run build` çalıştır ve `chrome://extensions` sayfasında PixelMagic kartındaki yenile (↻) düğmesine bas.
+```
+npm install
+npm run build
+```
 
-## Install in Chrome (English)
+**Chrome / Edge**
 
-1. `npm install` then `npm run build`
-2. Open `chrome://extensions` and turn on **Developer mode**
-3. Click **Load unpacked** and select the **`dist`** folder
-4. Pin PixelMagic from the puzzle-piece menu
+1. Adres çubuğuna `chrome://extensions` (Edge'de `edge://extensions`) yaz.
+2. **Geliştirici modu**nu aç.
+3. **Paketlenmemiş öğe yükle**ye tıkla ve **`dist`** klasörünü seç.
+4. Yapboz simgesinden PixelMagic'i araç çubuğuna sabitle.
 
-## Publishing to the Chrome Web Store
+**Firefox** (140 veya üstü)
+
+1. Adres çubuğuna `about:debugging#/runtime/this-firefox` yaz.
+2. **Geçici Eklenti Yükle…** düğmesine tıkla ve **`dist-firefox/manifest.json`** dosyasını seç.
+3. Geçici eklentiler Firefox kapanınca kaldırılır. Kalıcı kurulum için eklentinin addons.mozilla.org üzerinden imzalanması gerekir (aşağıya bak).
+
+Kodda değişiklik yaptıktan sonra `npm run build` çalıştır ve eklentiyi tarayıcının eklenti sayfasından yeniden yükle.
+
+## Install (English)
+
+Run `npm install` and `npm run build` — this produces both builds.
+
+- **Chrome / Edge:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the **`dist`** folder.
+- **Firefox 140+:** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and pick **`dist-firefox/manifest.json`**. Or run `npm run start:firefox` to launch a fresh Firefox profile with the add-on installed.
+
+## Publishing
 
 ```
 npm run package
 ```
 
-This builds and writes `release/pixelmagic-v<version>.zip` (manifest at the zip root), ready to upload in the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole). Bump `version` in `public/manifest.json` before each upload.
+This builds both versions and writes, in `release/`:
+
+| File | Upload to |
+| --- | --- |
+| `pixelmagic-chrome-v<version>.zip` | [Chrome Web Store](https://chrome.google.com/webstore/devconsole) and [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge) |
+| `pixelmagic-firefox-v<version>.zip` | [addons.mozilla.org](https://addons.mozilla.org/developers/) |
+
+Run `npm run lint:firefox` first — it runs the same checks addons.mozilla.org does. Bump `version` in `public/manifest.json` before each upload.
 
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server for UI work: `/popup.html`, `/options.html`, and `/demo.html` (a mock article page running the real decorations) |
-| `npm run build` | Typecheck + build the extension into `dist/` |
-| `npm run package` | Build + zip into `release/` |
+| `npm run build` | Typecheck, build `dist/` (Chrome/Edge) and derive `dist-firefox/` |
+| `npm run package` | Build + zip both versions into `release/` |
+| `npm run lint:firefox` | Validate the Firefox build with Mozilla's `web-ext lint` |
+| `npm run start:firefox` | Launch Firefox with the add-on installed |
 | `npm run icons` | Regenerate PNG icons from `src/brand/pixelmagic-logo.svg` |
 
 ## Project layout
 
 ```
-public/manifest.json         MV3 manifest (permissions: storage, activeTab, alarms, notifications)
-public/_locales/{en,tr}      Extension name/description shown by Chrome
-src/background/              Service worker — toolbar badge, occasion notifications
+public/manifest.json         MV3 manifest (Chrome/Edge); scripts/firefox.mjs derives the Firefox one
+public/_locales/{en,tr}      Extension name/description shown by the browser
+src/background/              Background script — badge, notifications, shortcut, menus, snooze
 src/content/                 Content script — mounts decorations on web pages
-src/engine/                  Canvas particles + SVG ornaments (shared by pages and previews)
-src/data/themes.ts           Theme catalog and occasion dates
-src/lib/                     Settings storage, date logic, site rules, i18n (EN/TR)
+src/engine/                  Canvas particles, SVG ornaments, New Year moment (shared by pages and previews)
+src/data/themes.ts           Theme catalog and occasion date rules
+src/lib/                     Settings storage, date logic (incl. Hijri calendar), site rules, i18n (EN/TR)
 src/ui/                      Reusable component system
 src/popup/                   Toolbar popup (380px)
 src/options/                 Full-page app: gallery, customize, special days, websites, settings, brand kit
@@ -64,5 +84,5 @@ src/options/                 Full-page app: gallery, customize, special days, we
 
 ## Before publishing
 
-- Replace the placeholder feedback address `hello@pixelmagic.app` and the Web Store link in `src/lib/nav.ts` and `src/options/pages/SettingsPage.tsx`.
-- Ramazan and Kurban Bayramı dates (`src/data/themes.ts`) are lunar estimates for 2026–2028; confirm against the Diyanet calendar and extend the table for later years.
+- Replace the placeholder feedback address `hello@pixelmagic.app` in `src/lib/nav.ts`, and point the store links in `src/lib/platform.ts` at PixelMagic's own listings once they exist.
+- The Firefox add-on ID `pixelmagic@pixelmagic.app` (in `scripts/firefox.mjs`) becomes permanent with the first upload to addons.mozilla.org — change it before then if you prefer another.

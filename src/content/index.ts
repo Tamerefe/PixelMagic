@@ -2,9 +2,11 @@ import { Decorator } from '../engine/decorator';
 import { buildConfig } from '../engine/config';
 import { resolveActive } from '../lib/occasions';
 import { playNewYearMoment } from '../engine/moment';
+import { playBurst } from '../engine/burst';
+import { recognize } from '../lib/reactions';
 import { isSnoozed, normalizeHost, overrideFor, siteStatus } from '../lib/sites';
 import { loadSettings, onSettingsChange } from '../lib/storage';
-import type { Settings } from '../lib/types';
+import type { Settings, ThemeDef } from '../lib/types';
 
 /**
  * PixelMagic content script. Runs in the top frame only, draws into a
@@ -20,6 +22,8 @@ import type { Settings } from '../lib/types';
   let snoozeTimer = 0;
   let momentTimer = 0;
   let momentPlaying = false;
+  /** What celebration reactions may do on this page right now (null = nothing). */
+  let reactions: { theme: ThemeDef; kinds: Settings['reactions'] } | null = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function apply(settings: Settings) {
@@ -32,6 +36,17 @@ import type { Settings } from '../lib/types';
     if (isSnoozed(settings)) snoozeTimer = window.setTimeout(() => apply({ ...settings, snoozeUntil: null }), settings.snoozeUntil! - Date.now() + 50);
 
     scheduleMoment(settings, status === 'active' || status === 'no-theme');
+
+    const override = overrideFor(settings, normalizeHost(location.href))?.value;
+    reactions =
+      status === 'active' &&
+      active.theme &&
+      !active.theme.solemn &&
+      settings.reactions.enabled &&
+      override?.reactions !== false &&
+      !(settings.respectReducedMotion && reduced.matches)
+        ? { theme: active.theme, kinds: settings.reactions }
+        : null;
 
     if (status !== 'active' || !active.theme) {
       deco?.destroy();
@@ -72,6 +87,28 @@ import type { Settings } from '../lib/types';
       });
     }, Math.max(0, delay));
   }
+
+  /**
+   * Celebration reactions: listen (passively) for clicks on like/share/save/reply
+   * buttons and play a themed burst. The page's own handling is never touched.
+   */
+  window.addEventListener(
+    'click',
+    (e) => {
+      if (!reactions || !e.isTrusted) return;
+      const hit = recognize(e.composedPath());
+      if (!hit || !reactions.kinds[hit.kind]) return;
+      let { clientX: x, clientY: y } = e;
+      if (e.detail === 0 || (x === 0 && y === 0)) {
+        // Keyboard activation (Enter/Space): burst from the button's centre.
+        const r = hit.el.getBoundingClientRect();
+        x = r.left + r.width / 2;
+        y = r.top + r.height / 2;
+      }
+      playBurst(x, y, reactions.theme);
+    },
+    { capture: true, passive: true },
+  );
 
   const start = () => loadSettings().then(apply);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });

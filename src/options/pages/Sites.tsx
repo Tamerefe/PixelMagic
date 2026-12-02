@@ -4,6 +4,7 @@ import { useI18n, type TKey } from '../../lib/i18n';
 import { resolveActive } from '../../lib/occasions';
 import { hostMatches, normalizeHost, overrideFor, siteStatus, type SiteReason } from '../../lib/sites';
 import { cn } from '../../lib/cn';
+import { isFirefox } from '../../lib/platform';
 import type { Settings } from '../../lib/types';
 import { Badge, Button, Card, CardHeader, IconButton, PageHeader, Slider, Switch, TextInput } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
@@ -28,7 +29,9 @@ const COMPAT: { host: string; level: Level; note: { en: string; tr: string } }[]
   { host: 'figma.com', level: 'smart', note: { en: 'Ornaments hide over the design canvas automatically.', tr: 'Süsler tasarım tuvalinin üzerinde kendiliğinden gizlenir.' } },
   { host: 'youtube.com', level: 'auto', note: { en: 'Everything pauses when a video goes fullscreen.', tr: 'Video tam ekrana geçtiğinde her şey durur.' } },
   { host: 'meet.google.com', level: 'auto', note: { en: 'Excluded by default — no distractions in calls.', tr: 'Varsayılan olarak hariç — görüşmelerde dikkat dağıtmaz.' } },
-  { host: 'chrome://  ·  Web Store', level: 'never', note: { en: 'Chrome blocks every extension on its own pages.', tr: 'Chrome kendi sayfalarında tüm eklentileri engeller.' } },
+  isFirefox
+    ? { host: 'about:  ·  addons.mozilla.org', level: 'never', note: { en: 'Firefox blocks every add-on on its own pages.', tr: 'Firefox kendi sayfalarında tüm eklentileri engeller.' } }
+    : { host: 'chrome://  ·  Web Store', level: 'never', note: { en: 'Chrome blocks every extension on its own pages.', tr: 'Chrome kendi sayfalarında tüm eklentileri engeller.' } },
 ];
 
 const LEVEL_TONE: Record<Level, 'green' | 'gold' | 'blue' | 'muted'> = { full: 'green', smart: 'gold', auto: 'blue', never: 'muted' };
@@ -182,7 +185,7 @@ export function Sites({ host: hostParam }: { host: string | null }) {
           <ul className="px-5 pb-4">
             {COMPAT.map((c) => (
               <li key={c.host} className="flex items-start gap-3 border-t border-line py-3 first:border-t-0">
-                <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.04] font-display text-[12px] font-semibold uppercase text-fg-muted ring-1 ring-inset ring-white/[0.06]">{c.host[0] === 'c' && c.level === 'never' ? '⌘' : c.host[0]}</span>
+                <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.04] font-display text-[12px] font-semibold uppercase text-fg-muted ring-1 ring-inset ring-white/[0.06]">{c.level === 'never' ? '⌘' : c.host[0]}</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-medium text-fg">{c.host}</p>
                   <p className="text-[12px] text-fg-muted">{l(c.note)}</p>
@@ -321,13 +324,14 @@ function SiteRules({ settings, update, current }: { settings: Settings; update: 
         }
       />
       <div className="overflow-x-auto px-5 pb-4">
-        <table className="w-full min-w-[560px] text-left">
+        <table className="w-full min-w-[640px] text-left">
           <thead>
             <tr className="text-[11px] font-medium uppercase tracking-[0.08em] text-fg-faint">
               <th className="py-2 font-medium">{t('sites.col.site')}</th>
               <th className="py-2 text-center font-medium">{t('sites.col.particles')}</th>
               <th className="py-2 text-center font-medium">{t('sites.col.ornaments')}</th>
-              <th className="w-[34%] py-2 font-medium">{t('sites.col.density')}</th>
+              <th className="py-2 text-center font-medium">{t('sites.col.reactions')}</th>
+              <th className="w-[30%] py-2 font-medium">{t('sites.col.density')}</th>
               <th className="w-10" />
             </tr>
           </thead>
@@ -346,6 +350,9 @@ function SiteRules({ settings, update, current }: { settings: Settings; update: 
                 </td>
                 <td className="py-3 text-center">
                   <Switch size="sm" checked={o.ornaments} onChange={(v) => patch(host, { ornaments: v })} label={`${t('sites.col.ornaments')} — ${host}`} />
+                </td>
+                <td className="py-3 text-center">
+                  <Switch size="sm" checked={o.reactions !== false} onChange={(v) => patch(host, { reactions: v })} label={`${t('sites.col.reactions')} — ${host}`} />
                 </td>
                 <td className="py-3 pr-4">
                   <div className="flex items-center gap-3">

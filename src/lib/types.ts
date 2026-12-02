@@ -93,6 +93,8 @@ export interface CustomDay {
 export interface SiteOverride {
   particles: boolean;
   ornaments: boolean;
+  /** Celebration reactions on this site (missing = on). */
+  reactions?: boolean;
   density: number; // 0-100
 }
 
@@ -102,6 +104,14 @@ export interface Settings {
   snoozeUntil: number | null;
   /** Countdown + fireworks on open tabs at midnight on New Year's Eve. */
   newYearMoment: boolean;
+  /** A themed burst when the user likes / shares / saves / replies on any site. */
+  reactions: {
+    enabled: boolean;
+    like: boolean;
+    share: boolean;
+    save: boolean;
+    comment: boolean;
+  };
   autoActivate: boolean;
   pinnedThemeId: string | null;
   language: Lang;

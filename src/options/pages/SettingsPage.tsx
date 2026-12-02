@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight, BatteryLow, Bell, BellRing, CalendarCheck, CalendarDays, Database, Download, ExternalLink, Eye, Gauge, Globe, Info, Keyboard, Languages, Lock, PartyPopper, Play,
-  MessageSquareHeart, Power, RotateCcw, ShieldCheck, Sparkles, Star, Wand2, type LucideIcon,
+  Bookmark, Heart, MessageCircle, MessageSquareHeart, MousePointerClick, Power, Repeat2, RotateCcw, ShieldCheck, Sparkles, Star, Wand2, type LucideIcon,
 } from 'lucide-react';
 import { BUILT_IN_OCCASION_IDS } from '../../data/themes';
 import { nextNewYear, playNewYearMoment } from '../../engine/moment';
-import { useI18n } from '../../lib/i18n';
+import { useI18n, type TKey } from '../../lib/i18n';
 import { resetSettings, hasChrome } from '../../lib/storage';
 import { FEEDBACK_URL, VERSION } from '../../lib/nav';
+import { STORE_URL, openPermissionSettings, openShortcutSettings } from '../../lib/platform';
 import { cn } from '../../lib/cn';
 import type { Lang } from '../../lib/types';
 import { LogoMark, Wordmark } from '../../ui/Logo';
 import { Button, Card, CardHeader, PageHeader, Select, SettingRow, Switch } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
 import { useApp } from '../App';
+import { playBurst } from '../../engine/burst';
+import { resolveActive } from '../../lib/occasions';
+import { recognize, type ReactionKind } from '../../lib/reactions';
+import { THEME_BY_ID } from '../../data/themes';
 import { go } from '../router';
 
 const SECTIONS: { id: string; icon: LucideIcon; label: Parameters<ReturnType<typeof useI18n>['t']>[0] }[] = [
@@ -21,6 +26,7 @@ const SECTIONS: { id: string; icon: LucideIcon; label: Parameters<ReturnType<typ
   { id: 'activation', icon: Wand2, label: 'settings.auto' },
   { id: 'notifications', icon: Bell, label: 'settings.notifications' },
   { id: 'animation', icon: Gauge, label: 'settings.animation' },
+  { id: 'reactions', icon: MousePointerClick, label: 'settings.reactions' },
   { id: 'permissions', icon: Globe, label: 'settings.permissions' },
   { id: 'privacy', icon: Lock, label: 'settings.privacy' },
   { id: 'about', icon: Info, label: 'settings.about' },
@@ -77,6 +83,20 @@ export function SettingsPage({ section }: { section: string | null }) {
   }, []);
 
   const n = (k: keyof typeof settings.notifications, v: boolean) => update((s) => ({ notifications: { ...s.notifications, [k]: v } }));
+  const r = (k: keyof typeof settings.reactions, v: boolean) => update((s) => ({ reactions: { ...s.reactions, [k]: v } }));
+  const REACTIONS: { kind: ReactionKind; icon: LucideIcon }[] = [
+    { kind: 'like', icon: Heart },
+    { kind: 'share', icon: Repeat2 },
+    { kind: 'save', icon: Bookmark },
+    { kind: 'comment', icon: MessageCircle },
+  ];
+  /** The demo buttons go through the very same recognizer the content script uses on websites. */
+  const tryReaction = (e: React.MouseEvent) => {
+    const hit = recognize(e.nativeEvent.composedPath());
+    if (!hit || !settings.reactions.enabled || !settings.reactions[hit.kind]) return;
+    const theme = resolveActive(settings).theme;
+    playBurst(e.clientX, e.clientY, theme && !theme.solemn ? theme : THEME_BY_ID.christmas);
+  };
   const enabledCount = BUILT_IN_OCCASION_IDS.filter((id) => !settings.disabledOccasions.includes(id)).length;
 
   const exportSettings = () => {
@@ -139,7 +159,7 @@ export function SettingsPage({ section }: { section: string | null }) {
                       size="sm"
                       variant="ghost"
                       iconRight={ExternalLink}
-                      onClick={() => (hasChrome ? chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }) : window.open('https://support.google.com/chrome/answer/157179'))}
+                      onClick={openShortcutSettings}
                     >
                       {t('settings.shortcutChange')}
                     </Button>
@@ -206,6 +226,48 @@ export function SettingsPage({ section }: { section: string | null }) {
             </div>
           </Card>
 
+          <Card id="reactions" className="scroll-mt-8">
+            <CardHeader icon={MousePointerClick} title={t('settings.reactions')} subtitle={t('settings.reactionsSub')} />
+            <div className="pb-2">
+              <SettingRow
+                icon={Sparkles}
+                title={t('settings.reactionsOn')}
+                description={t('settings.reactionsNote')}
+                control={<Switch checked={settings.reactions.enabled} onChange={(v) => r('enabled', v)} label={t('settings.reactionsOn')} />}
+              />
+              {REACTIONS.map(({ kind, icon }) => (
+                <SettingRow
+                  key={kind}
+                  icon={icon}
+                  title={t(`settings.react.${kind}` as TKey)}
+                  description={t(`settings.react.${kind}Sub` as TKey)}
+                  control={
+                    <Switch
+                      checked={settings.reactions.enabled && settings.reactions[kind]}
+                      disabled={!settings.reactions.enabled}
+                      onChange={(v) => r(kind, v)}
+                      label={t(`settings.react.${kind}` as TKey)}
+                    />
+                  }
+                />
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-4">
+              <span className="mr-1 text-[12.5px] font-medium text-fg-muted">{t('settings.reactionsTry')}</span>
+              {REACTIONS.map(({ kind, icon: Icon }) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-label={t(`settings.demo.${kind}` as TKey)}
+                  onClick={tryReaction}
+                  className="flex items-center gap-1.5 rounded-full bg-white/[0.05] px-3 py-1.5 text-[12.5px] font-medium text-fg ring-1 ring-inset ring-white/10 transition-all hover:bg-white/[0.09] active:scale-95"
+                >
+                  <Icon size={14} aria-hidden /> {t(`settings.demo.${kind}` as TKey)}
+                </button>
+              ))}
+            </div>
+          </Card>
+
           <Card id="permissions" className="scroll-mt-8">
             <CardHeader icon={Globe} title={t('settings.permissions')} />
             <div className="pb-2">
@@ -217,7 +279,7 @@ export function SettingsPage({ section }: { section: string | null }) {
                   <Button
                     size="sm"
                     iconRight={ExternalLink}
-                    onClick={() => (hasChrome ? chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }) : window.open('https://support.google.com/chrome_webstore/answer/2664769'))}
+                    onClick={openPermissionSettings}
                   >
                     {t('settings.permManage')}
                   </Button>
@@ -294,7 +356,7 @@ export function SettingsPage({ section }: { section: string | null }) {
                 <Button variant="primary" icon={MessageSquareHeart} onClick={() => window.open(`${FEEDBACK_URL}&body=${encodeURIComponent(feedback)}`)}>
                   {t('settings.feedback')}
                 </Button>
-                <Button icon={Star} iconRight={ExternalLink} onClick={() => window.open('https://chromewebstore.google.com/')}>
+                <Button icon={Star} iconRight={ExternalLink} onClick={() => window.open(STORE_URL)}>
                   {t('settings.rate')}
                 </Button>
               </div>

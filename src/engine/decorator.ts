@@ -1,6 +1,6 @@
 import type { AnimationStyle, EffectId, ParticleKind, Slot, ThemeDef } from '../lib/types';
 import { ParticleField } from './particles';
-import { ORNAMENT_CSS, ornamentArt } from './ornaments';
+import { ORNAMENT_CSS, ornamentArt, svgNode } from './ornaments';
 
 export interface DecorConfig {
   theme: ThemeDef;
@@ -174,7 +174,7 @@ export class Decorator {
       const el = document.createElement('div');
       el.className = `orn ${o.slot.startsWith('top') ? 'top' : ''}`;
       el.dataset.slot = o.slot;
-      el.innerHTML = art.svg;
+      el.append(svgNode(art.svg));
       const w = o.slot === 'top' ? this.w + 20 * sc : art.w * sc;
       const h = art.h * sc;
       const s = el.style;
@@ -203,13 +203,15 @@ export class Decorator {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
       const top = el.dataset.slot === 'top';
-      const cols = top ? Math.max(4, Math.floor(r.width / 70)) : 5;
-      const rows = top ? 2 : 4;
+      // Garlands are wide but shallow: sample densely across the width and down their
+      // full drop (bulbs hang ~45px), or a site header's search box / links get covered.
+      const cols = top ? Math.max(8, Math.floor(r.width / 40)) : 5;
+      const rows = top ? Math.max(3, Math.ceil(r.height / 9)) : 4;
       let busy = false;
       for (let cx = 0; cx < cols && !busy; cx++) {
         for (let ry = 0; ry < rows && !busy; ry++) {
           const x = r.left + ((cx + 0.5) / cols) * r.width;
-          const y = top ? 4 + ry * 12 : r.top + ((ry + 0.5) / rows) * r.height;
+          const y = top ? r.top + 4 + ry * 9 : r.top + ((ry + 0.5) / rows) * r.height;
           busy = isBusyPoint(x, y);
         }
       }
@@ -233,10 +235,13 @@ function isBusyPoint(x: number, y: number): boolean {
   const el = document.elementFromPoint(x, y);
   if (!el || el === document.documentElement || el === document.body) return false;
   if (el.closest(BUSY_SELECTOR)) return true;
-  // Text under the point?
-  const doc = document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null };
-  const range = doc.caretRangeFromPoint?.(x, y);
-  const node = range?.startContainer;
+  // Text under the point? caretPositionFromPoint is the standard (Firefox, Chrome 128+);
+  // caretRangeFromPoint covers older Chromium.
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node } | null;
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  };
+  const node = doc.caretPositionFromPoint?.(x, y)?.offsetNode ?? doc.caretRangeFromPoint?.(x, y)?.startContainer;
   if (node && node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
     const rr = document.createRange();
     rr.selectNodeContents(node);

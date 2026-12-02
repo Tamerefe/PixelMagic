@@ -10,6 +10,7 @@ function merge(raw: Partial<Settings> | undefined): Settings {
     ...DEFAULT_SETTINGS,
     ...(raw ?? {}),
     notifications: { ...DEFAULT_SETTINGS.notifications, ...(raw?.notifications ?? {}) },
+    reactions: { ...DEFAULT_SETTINGS.reactions, ...(raw?.reactions ?? {}) },
   };
 }
 
