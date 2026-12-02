@@ -78,6 +78,10 @@ export interface SiteOverride {
 
 export interface Settings {
   enabled: boolean;
+  /** Epoch ms until which decorations are paused; null when not snoozed. */
+  snoozeUntil: number | null;
+  /** Countdown + fireworks on open tabs at midnight on New Year's Eve. */
+  newYearMoment: boolean;
   autoActivate: boolean;
   pinnedThemeId: string | null;
   language: Lang;

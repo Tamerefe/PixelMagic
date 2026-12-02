@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, BatteryLow, Bell, BellRing, CalendarCheck, CalendarDays, Database, Download, ExternalLink, Eye, Gauge, Globe, Info, Languages, Lock,
+  ArrowRight, BatteryLow, Bell, BellRing, CalendarCheck, CalendarDays, Database, Download, ExternalLink, Eye, Gauge, Globe, Info, Keyboard, Languages, Lock, PartyPopper, Play,
   MessageSquareHeart, Power, RotateCcw, ShieldCheck, Sparkles, Star, Wand2, type LucideIcon,
 } from 'lucide-react';
 import { THEMES } from '../../data/themes';
+import { nextNewYear, playNewYearMoment } from '../../engine/moment';
 import { useI18n } from '../../lib/i18n';
 import { resetSettings, hasChrome } from '../../lib/storage';
 import { FEEDBACK_URL, VERSION } from '../../lib/nav';
@@ -31,24 +32,48 @@ export function SettingsPage({ section }: { section: string | null }) {
   const toast = useToast();
   const [current, setCurrent] = useState(section ?? 'general');
   const [feedback, setFeedback] = useState('');
+  const [shortcut, setShortcut] = useState(hasChrome ? '' : 'Alt+Shift+D');
+  const [momentPlaying, setMomentPlaying] = useState(false);
+
+  useEffect(() => {
+    if (hasChrome && chrome.commands) chrome.commands.getAll().then((c) => setShortcut(c.find((x) => x.name === 'toggle-decorations')?.shortcut ?? ''));
+  }, []);
+
+  /** Preview the New Year's Eve moment right here, with a short 5-second countdown. */
+  const tryMoment = () => {
+    setMomentPlaying(true);
+    playNewYearMoment({
+      target: new Date(Date.now() + 5000),
+      year: nextNewYear().getFullYear(),
+      lang: settings.language,
+      happyText: t('moment.happy'),
+      reducedMotion: settings.respectReducedMotion && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      onDone: () => setMomentPlaying(false),
+    });
+  };
 
   useEffect(() => {
     if (section) window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
   }, [section]);
 
+  // Scroll-spy: the active section is the last one whose top has scrolled near the
+  // top of the viewport; at the very bottom of the page the last section wins.
+  const clickLock = useRef(0);
   useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (vis) setCurrent(vis.target.id);
-      },
-      { rootMargin: '-15% 0px -70% 0px' },
-    );
-    SECTIONS.forEach((s) => {
-      const el = document.getElementById(s.id);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
+    const onScroll = () => {
+      if (Date.now() < clickLock.current) return; // a nav click already chose the section
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom) return setCurrent(SECTIONS[SECTIONS.length - 1].id);
+      let id = SECTIONS[0].id;
+      for (const s of SECTIONS) {
+        const el = document.getElementById(s.id);
+        if (el && el.getBoundingClientRect().top <= 140) id = s.id;
+      }
+      setCurrent(id);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const n = (k: keyof typeof settings.notifications, v: boolean) => update((s) => ({ notifications: { ...s.notifications, [k]: v } }));
@@ -75,6 +100,8 @@ export function SettingsPage({ section }: { section: string | null }) {
               href={`#/settings?section=${s.id}`}
               onClick={(e) => {
                 e.preventDefault();
+                setCurrent(s.id);
+                clickLock.current = Date.now() + 1000;
                 document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
               className={cn('flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-colors', current === s.id ? 'bg-white/[0.05] text-fg' : 'text-fg-muted hover:text-fg')}
@@ -100,6 +127,24 @@ export function SettingsPage({ section }: { section: string | null }) {
                     <option value="en">English</option>
                     <option value="tr">Türkçe</option>
                   </Select>
+                }
+              />
+              <SettingRow
+                icon={Keyboard}
+                title={t('settings.shortcut')}
+                description={t('settings.shortcutSub')}
+                control={
+                  <div className="flex items-center gap-2">
+                    <kbd className="rounded-lg bg-ink/70 px-2 py-1 font-mono text-[12px] text-fg ring-1 ring-inset ring-white/10">{shortcut || t('settings.shortcutUnset')}</kbd>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      iconRight={ExternalLink}
+                      onClick={() => (hasChrome ? chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }) : window.open('https://support.google.com/chrome/answer/157179'))}
+                    >
+                      {t('settings.shortcutChange')}
+                    </Button>
+                  </div>
                 }
               />
             </div>
@@ -135,6 +180,19 @@ export function SettingsPage({ section }: { section: string | null }) {
             <CardHeader icon={Gauge} title={t('settings.animation')} />
             <div className="pb-2">
               <SettingRow icon={Eye} title={t('settings.reduced')} description={t('settings.reducedSub')} control={<Switch checked={settings.respectReducedMotion} onChange={(v) => update({ respectReducedMotion: v })} label={t('settings.reduced')} />} />
+              <SettingRow
+                icon={PartyPopper}
+                title={t('settings.newYear')}
+                description={t('settings.newYearSub')}
+                control={
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="ghost" icon={Play} onClick={tryMoment} disabled={momentPlaying}>
+                      {t('settings.tryIt')}
+                    </Button>
+                    <Switch checked={settings.newYearMoment} onChange={(v) => update({ newYearMoment: v })} label={t('settings.newYear')} />
+                  </div>
+                }
+              />
               <SettingRow icon={BatteryLow} title={t('settings.battery')} description={t('settings.batterySub')} control={<Switch checked={settings.batterySaver} onChange={(v) => update({ batterySaver: v })} label={t('settings.battery')} />} />
               <SettingRow
                 icon={Wand2}

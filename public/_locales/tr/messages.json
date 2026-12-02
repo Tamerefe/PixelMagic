@@ -1,4 +1,11 @@
 {
-  "extName": { "message": "PixelMagic — Her Günü Özel Kıl" },
-  "extDescription": { "message": "Sevdiğin web sitelerine her bayram ve özel gün için otomatik, zarif ve hafif süslemeler." }
+  "extName": {
+    "message": "PixelMagic — Her Günü Özel Kıl"
+  },
+  "extDescription": {
+    "message": "Sevdiğin web sitelerine her bayram ve özel gün için otomatik, zarif ve hafif süslemeler."
+  },
+  "cmdToggle": {
+    "message": "Süslemeleri aç veya kapat"
+  }
 }

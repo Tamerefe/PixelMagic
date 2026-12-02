@@ -1,6 +1,6 @@
 import type { Settings } from './types';
 
-export type SiteReason = 'active' | 'paused' | 'blocked' | 'not-allowed' | 'restricted' | 'no-theme';
+export type SiteReason = 'active' | 'paused' | 'snoozed' | 'blocked' | 'not-allowed' | 'restricted' | 'no-theme';
 
 /** Pages where Chrome never lets extensions inject content. */
 const RESTRICTED = [/^chrome:/, /^chrome-extension:/, /^edge:/, /^about:/, /^view-source:/, /^https:\/\/chromewebstore\.google\.com/, /^https:\/\/chrome\.google\.com\/webstore/];
@@ -28,6 +28,7 @@ export function isRestrictedUrl(url: string) {
 export function siteStatus(settings: Settings, url: string | undefined, hasTheme: boolean): SiteReason {
   if (!url || isRestrictedUrl(url)) return 'restricted';
   if (!settings.enabled) return 'paused';
+  if (isSnoozed(settings)) return 'snoozed';
   const host = normalizeHost(url);
   if (hostMatches(settings.blocklist, host)) return 'blocked';
   if (settings.siteMode === 'allowlist' && !hostMatches(settings.allowlist, host)) return 'not-allowed';
@@ -38,4 +39,14 @@ export function siteStatus(settings: Settings, url: string | undefined, hasTheme
 export function overrideFor(settings: Settings, host: string) {
   const key = Object.keys(settings.siteOverrides).find((k) => host === k || host.endsWith(`.${k}`));
   return key ? { key, value: settings.siteOverrides[key] } : null;
+}
+
+export function isSnoozed(settings: Pick<Settings, 'snoozeUntil'>, now = Date.now()) {
+  return !!settings.snoozeUntil && settings.snoozeUntil > now;
+}
+
+/** Snooze presets: one hour from now, or until local midnight. */
+export function snoozeTarget(kind: '1h' | 'today', now = new Date()): number {
+  if (kind === '1h') return now.getTime() + 3_600_000;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
 }

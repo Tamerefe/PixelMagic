@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarHeart, ChevronRight, Info, LayoutGrid, MessageSquareHeart, Pin, Settings as SettingsIcon, SlidersHorizontal, Sparkles, type LucideIcon } from 'lucide-react';
+import { CalendarHeart, ChevronRight, Info, LayoutGrid, MessageSquareHeart, Moon, Pin, Settings as SettingsIcon, SlidersHorizontal, Sparkles, type LucideIcon } from 'lucide-react';
 import { THEMES, THEME_BY_ID } from '../data/themes';
 import { I18nProvider, useI18n, type TKey } from '../lib/i18n';
 import { countdownTarget, resolveActive, upcoming } from '../lib/occasions';
-import { hostMatches, normalizeHost, siteStatus, type SiteReason } from '../lib/sites';
+import { hostMatches, isSnoozed, normalizeHost, siteStatus, snoozeTarget, type SiteReason } from '../lib/sites';
 import { hasChrome } from '../lib/storage';
 import { useSettings, useNow } from '../lib/useSettings';
 import { FEEDBACK_URL, VERSION, openApp } from '../lib/nav';
@@ -25,6 +25,16 @@ function useCurrentTabUrl() {
   return url;
 }
 
+/** The keys actually bound to the toggle command (the user may have changed them). */
+function useShortcut() {
+  const [keys, setKeys] = useState(hasChrome ? '' : 'Alt+Shift+D');
+  useEffect(() => {
+    if (!hasChrome || !chrome.commands) return;
+    chrome.commands.getAll().then((cmds) => setKeys(cmds.find((c) => c.name === 'toggle-decorations')?.shortcut ?? ''));
+  }, []);
+  return keys;
+}
+
 export function Popup() {
   const { settings, update, ready } = useSettings();
   return (
@@ -39,6 +49,7 @@ export function Popup() {
 const SITE_TEXT: Record<SiteReason, TKey> = {
   active: 'popup.siteActive',
   paused: 'popup.sitePaused',
+  snoozed: 'popup.siteSnoozed',
   blocked: 'popup.siteBlocked',
   'not-allowed': 'popup.siteNotAllowed',
   restricted: 'popup.siteRestricted',
@@ -53,7 +64,10 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
   const target = useMemo(() => countdownTarget(settings, now), [settings, now]);
   const upcomingCount = useMemo(() => upcoming(settings, now).filter((o) => o.date.getTime() - now.getTime() < 90 * 86400000).length, [settings, now]);
   const theme = active.theme ?? THEME_BY_ID.winter;
-  const live = settings.enabled && !!active.theme;
+  const snoozed = isSnoozed(settings, now.getTime());
+  const live = settings.enabled && !!active.theme && !snoozed;
+  const shortcut = useShortcut();
+  const fmtTime = (ms: number) => new Intl.DateTimeFormat(settings.language === 'tr' ? 'tr-TR' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(ms);
   const host = url ? normalizeHost(url) : '';
   const status = siteStatus(settings, url, !!active.theme);
 
@@ -107,7 +121,7 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
             variant="mini"
             url={host || 'pixelmagic.app'}
             paused={!live}
-            className={cn('h-[148px] transition-[filter,opacity] duration-500', !live && 'opacity-60 grayscale-[0.7]')}
+            className={cn('h-[136px] transition-[filter,opacity] duration-500', !live && 'opacity-60 grayscale-[0.7]')}
           />
           <div className="absolute left-2 top-8 flex gap-1.5">
             {live ? (
@@ -135,13 +149,45 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
             ) : (
               <h1 className="truncate font-display text-[16px] font-semibold text-fg">{t('popup.noTheme')}</h1>
             )}
-            <p className={cn('mt-0.5 flex items-center gap-1.5 text-[12px] font-medium', live ? 'text-ok' : 'text-fg-muted')}>
-              <span className={cn('h-1.5 w-1.5 rounded-full', live ? 'bg-ok shadow-[0_0_8px_#4ADE9B]' : 'bg-fg-faint')} aria-hidden />
-              {settings.enabled ? (active.theme ? t('common.active') : t('popup.noThemeSub')) : t('common.paused')}
-            </p>
+            {snoozed ? (
+              <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-medium text-gold">
+                <Moon size={12} aria-hidden />
+                {t('popup.snoozedUntil', { time: fmtTime(settings.snoozeUntil!) })}
+                <span aria-hidden className="text-fg-faint">·</span>
+                <button type="button" onClick={() => update({ snoozeUntil: null })} className="rounded font-semibold text-fg underline decoration-white/30 underline-offset-2 hover:decoration-gold">
+                  {t('popup.resume')}
+                </button>
+              </p>
+            ) : (
+              <p className={cn('mt-0.5 flex items-center gap-1.5 text-[12px] font-medium', live ? 'text-ok' : 'text-fg-muted')}>
+                <span className={cn('h-1.5 w-1.5 rounded-full', live ? 'bg-ok shadow-[0_0_8px_#4ADE9B]' : 'bg-fg-faint')} aria-hidden />
+                {settings.enabled ? (active.theme ? t('common.active') : t('popup.noThemeSub')) : t('common.paused')}
+                {live && (
+                  <span role="group" aria-label={t('popup.snooze')} className="ml-1 flex items-center gap-1 font-normal">
+                    <span aria-hidden className="text-fg-faint">·</span>
+                    <Moon size={11} className="text-fg-faint" aria-hidden />
+                    <span className="sr-only">{t('popup.snooze')}:</span>
+                    {(['1h', 'today'] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => update({ snoozeUntil: snoozeTarget(k) })}
+                        title={`${t('popup.snooze')} — ${k === '1h' ? t('popup.snooze1h') : t('popup.snoozeToday')}`}
+                        className="rounded-full bg-white/[0.04] px-1.5 py-px text-[11px] font-medium text-fg-muted ring-1 ring-inset ring-white/[0.07] transition-colors hover:text-fg hover:ring-gold/40"
+                      >
+                        {k === '1h' ? t('popup.snooze1h') : t('popup.snoozeToday')}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </p>
+            )}
           </div>
-          <Switch size="lg" checked={settings.enabled} onChange={(v) => update({ enabled: v })} label={t('popup.toggleLabel')} />
+          <span title={shortcut ? t('popup.shortcutHint', { keys: shortcut }) : undefined} aria-keyshortcuts={shortcut || undefined}>
+            <Switch size="lg" checked={settings.enabled && !snoozed} onChange={(v) => update({ enabled: v, snoozeUntil: null })} label={t('popup.toggleLabel')} />
+          </span>
         </div>
+
 
         {target && (
           <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-ink/50 px-2.5 py-2 ring-1 ring-inset ring-white/[0.05]">
@@ -169,7 +215,7 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
             <p className="truncate text-[13px] font-medium text-fg">{host}</p>
             <p className={cn('truncate text-[11.5px]', status === 'active' ? 'text-ok' : 'text-fg-muted')}>{t(SITE_TEXT[status])}</p>
           </div>
-          {status !== 'restricted' && status !== 'paused' && (
+          {status !== 'restricted' && status !== 'paused' && status !== 'snoozed' && (
             <Button size="sm" variant={status === 'blocked' || status === 'not-allowed' ? 'primary' : 'secondary'} onClick={toggleSite}>
               {status === 'blocked' ? t('popup.includeSite') : status === 'not-allowed' ? t('popup.allowSite') : t('popup.excludeSite')}
             </Button>
@@ -203,14 +249,15 @@ function QuickAction({ icon: Icon, label, sub, onClick }: { icon: LucideIcon; la
     <button
       type="button"
       onClick={onClick}
-      className="group flex flex-col items-start gap-2 rounded-xl border border-line bg-surface/60 p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/30 hover:bg-surface hover:shadow-glow-sm"
+      title={sub}
+      className="group flex flex-col items-start gap-1.5 rounded-xl border border-line bg-surface/60 p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/30 hover:bg-surface hover:shadow-glow-sm"
     >
       <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-gold/20 to-ember/5 text-gold ring-1 ring-inset ring-gold/20 transition-transform duration-200 group-hover:scale-105">
         <Icon size={16} aria-hidden />
       </span>
       <span className="leading-tight">
         <span className="block whitespace-nowrap text-[12px] font-semibold tracking-[-0.01em] text-fg">{label}</span>
-        <span className="block text-[11px] text-fg-faint">{sub}</span>
+        <span className="block truncate text-[11px] text-fg-faint">{sub}</span>
       </span>
     </button>
   );

@@ -14,6 +14,7 @@ const STATUS: Record<SiteReason, { key: TKey; tone: 'green' | 'muted' | 'red' | 
   blocked: { key: 'sites.statusBlocked', tone: 'red', icon: Ban },
   'not-allowed': { key: 'sites.statusNotAllowed', tone: 'muted', icon: CircleSlash },
   paused: { key: 'sites.statusPaused', tone: 'muted', icon: CircleSlash },
+  snoozed: { key: 'sites.statusSnoozed', tone: 'muted', icon: CircleSlash },
   'no-theme': { key: 'sites.statusNoTheme', tone: 'gold', icon: CircleCheck },
   restricted: { key: 'sites.statusRestricted', tone: 'muted', icon: Ban },
 };
@@ -175,7 +176,7 @@ export function Sites({ host: hostParam }: { host: string | null }) {
       <SiteRules settings={settings} update={update} current={host} />
 
       {/* Compatibility + safety */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader icon={ScanEye} title={t('sites.compat')} subtitle={t('sites.compatSub')} />
           <ul className="px-5 pb-4">

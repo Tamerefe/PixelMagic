@@ -2,6 +2,8 @@ import type { Settings } from './types';
 
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
+  snoozeUntil: null,
+  newYearMoment: true,
   autoActivate: true,
   pinnedThemeId: null,
   language: 'en',
@@ -19,7 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   siteOverrides: {
     'youtube.com': { particles: false, ornaments: true, density: 35 },
     'github.com': { particles: true, ornaments: true, density: 60 },
-    'twitter.com': { particles: true, ornaments: false, density: 30 },
+    'x.com': { particles: true, ornaments: false, density: 30 },
   },
   disabledOccasions: [],
   customDays: [

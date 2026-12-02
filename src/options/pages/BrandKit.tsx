@@ -86,7 +86,9 @@ export function BrandKit() {
         <CardHeader title={t('brandkit.colors')} />
         <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2 lg:grid-cols-4">
           {COLORS.map((c) => {
-            const onNavy = contrast(c.hex, '#11131B');
+            // Background colours are rated by how well text reads on them; foreground colours by how they read on navy.
+            const isBg = luminance(c.hex) < 0.05;
+            const ratio = isBg ? contrast('#F5F5F7', c.hex) : contrast(c.hex, '#11131B');
             return (
               <button
                 key={c.hex}
@@ -96,7 +98,7 @@ export function BrandKit() {
                 className="overflow-hidden rounded-xl text-left ring-1 ring-inset ring-white/[0.07] transition-transform hover:-translate-y-0.5"
               >
                 <div className="flex h-20 items-end justify-end p-2" style={{ background: c.hex }}>
-                  <span className={cn('rounded-md px-1.5 py-0.5 font-mono text-[10px]', luminance(c.hex) > 0.3 ? 'bg-black/10 text-ink' : 'bg-white/10 text-fg')}>{onNavy.toFixed(1)}:1</span>
+                  <span className={cn('rounded-md px-1.5 py-0.5 font-mono text-[10px]', luminance(c.hex) > 0.3 ? 'bg-black/10 text-ink' : 'bg-white/10 text-fg')}>{isBg ? 'Aa ' : ''}{ratio.toFixed(1)}:1</span>
                 </div>
                 <div className="bg-ink/50 p-3">
                   <p className="text-[13px] font-semibold text-fg">{c.name}</p>

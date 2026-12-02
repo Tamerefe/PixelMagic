@@ -109,12 +109,10 @@ export function SpecialDays({ openAdd }: { openAdd: boolean }) {
                             {l(o.theme.name)} · {cat && l(cat.label)} ·{' '}
                             {o.start.getTime() !== o.date.getTime() || o.end.getTime() - o.date.getTime() > 86400000
                               ? t('days.liveWindow', { from: fmtDate(o.start), to: fmtDate(new Date(o.end.getTime() - 1)) })
-                              : d === 0
-                                ? t('common.today')
-                                : t('common.inDays', { n: d })}
+                              : fmtDate(o.date, { weekday: 'long' })}
                           </p>
                         </div>
-                        <span className="hidden shrink-0 text-[11.5px] tabular-nums text-fg-faint sm:block">{d > 0 ? t('common.inDays', { n: d }) : ''}</span>
+                        <span className="shrink-0 text-[11.5px] tabular-nums text-fg-faint">{d === 0 ? t('common.today') : d === 1 ? t('common.tomorrow') : d > 0 ? t('common.inDays', { n: d }) : ''}</span>
                         <Switch size="sm" checked={on} onChange={(v) => toggle(id, v)} label={t('days.toggle', { name: l(o.custom ? o.name : o.occasion) })} />
                       </li>
                     );

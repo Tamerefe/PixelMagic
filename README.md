@@ -2,6 +2,13 @@
 
 A Chrome extension (Manifest V3) that decorates the websites you visit for holidays and special days — snow at Christmas, flags on Republic Day, hearts on Valentine's Day — without getting in the way of the page.
 
+## Shortcuts & quick controls
+
+- **Alt+Shift+D** turns decorations on or off from any tab (change it at `chrome://extensions/shortcuts`).
+- **Snooze** for an hour or the rest of the day from the popup or by right-clicking the toolbar icon.
+- **Right-click any page** to turn decorations off or on for that site.
+- **New Year's Eve:** a 10-second countdown and fireworks at midnight on the tab you're looking at (Settings → Animation preferences, with a "Try it" preview).
+
 ## Chrome'a yükleme (Türkçe)
 
 1. Bağımlılıkları kur ve eklentiyi derle:
