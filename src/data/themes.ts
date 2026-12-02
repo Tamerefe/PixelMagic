@@ -1,4 +1,4 @@
-import type { Category, EffectId, Localized, ThemeDef } from '../lib/types';
+import type { Category, EffectId, Localized, OccasionDef, ThemeDef } from '../lib/types';
 
 /**
  * The PixelMagic theme catalog. Each theme describes when it goes live,
@@ -79,7 +79,7 @@ export const THEMES: ThemeDef[] = [
       en: 'Glowing lanterns sway from the top of the page under a sky of golden crescents and stars.',
       tr: 'Altın hilaller ve yıldızlarla dolu bir gökyüzünün altında sayfanın üstünden parıldayan fenerler sallanır.',
     },
-    date: { kind: 'table', dates: { 2026: '03-20', 2027: '03-09', 2028: '02-26' } },
+    date: { kind: 'hijri', month: 10, day: 1 }, // 1 Shawwal
     window: [1, 2],
     priority: 32,
     sky: ['#1B2450', '#121833'],
@@ -98,7 +98,7 @@ export const THEMES: ThemeDef[] = [
       en: 'Warm lantern light and a gentle shimmer of stars for four days of togetherness.',
       tr: 'Dört günlük birliktelik için sıcak fener ışığı ve yıldızların hafif ışıltısı.',
     },
-    date: { kind: 'table', dates: { 2026: '05-27', 2027: '05-16', 2028: '05-05' } },
+    date: { kind: 'hijri', month: 12, day: 10 }, // 10 Dhu al-Hijjah
     window: [1, 3],
     priority: 32,
     sky: ['#26204A', '#151230'],
@@ -106,6 +106,34 @@ export const THEMES: ThemeDef[] = [
     palette: ['#FFE2A8', '#F5B85C', '#FFFFFF'],
     particles: ['sparkle', 'crescent'],
     ornaments: [{ kind: 'lanterns', slot: 'top-left' }],
+    note: { en: 'Lunar calendar — may shift by a day.', tr: 'Hicri takvim — bir gün kayabilir.' },
+  },
+
+  {
+    id: 'kandil',
+    category: 'holidays',
+    name: { en: 'Blessed Nights', tr: 'Kandil Geceleri' },
+    occasion: { en: 'Kandil nights', tr: 'Mübarek kandiller' },
+    description: {
+      en: 'A softly glowing lantern and a scattering of gold stars for each of the five Kandil nights.',
+      tr: 'Beş kandil gecesinin her biri için yumuşakça parlayan bir fener ve serpiştirilmiş altın yıldızlar.',
+    },
+    date: { kind: 'hijri', month: 7, day: 1, weekday: 5, offset: -1 },
+    // Each Kandil is marked on the day whose evening begins the holy night.
+    occasions: [
+      { id: 'kandil-regaip', occasion: { en: 'Laylat al-Raghaib', tr: 'Regaip Kandili' }, date: { kind: 'hijri', month: 7, day: 1, weekday: 5, offset: -1 } },
+      { id: 'kandil-mirac', occasion: { en: 'Isra and Mi’raj', tr: 'Miraç Kandili' }, date: { kind: 'hijri', month: 7, day: 27, offset: -1 } },
+      { id: 'kandil-berat', occasion: { en: 'Laylat al-Bara’at', tr: 'Berat Kandili' }, date: { kind: 'hijri', month: 8, day: 15, offset: -1 } },
+      { id: 'kandil-kadir', occasion: { en: 'Laylat al-Qadr', tr: 'Kadir Gecesi' }, date: { kind: 'hijri', month: 9, day: 27, offset: -1 } },
+      { id: 'kandil-mevlid', occasion: { en: 'Mawlid an-Nabi', tr: 'Mevlid Kandili' }, date: { kind: 'hijri', month: 3, day: 12, offset: -1 } },
+    ],
+    window: [0, 0],
+    priority: 31,
+    sky: ['#17204A', '#0E1430'],
+    accent: '#FFD57F',
+    palette: ['#FFE2A8', '#FFC247', '#FFF4D1'],
+    particles: ['sparkle', 'crescent'],
+    ornaments: [{ kind: 'lanterns', slot: 'top-right' }],
     note: { en: 'Lunar calendar — may shift by a day.', tr: 'Hicri takvim — bir gün kayabilir.' },
   },
 
@@ -192,6 +220,30 @@ export const THEMES: ThemeDef[] = [
     ornaments: [{ kind: 'flag', slot: 'bottom-right' }],
   },
 
+  {
+    id: 'ataturk-memorial',
+    category: 'national',
+    name: { en: 'In Remembrance', tr: 'Saygıyla Anıyoruz' },
+    occasion: { en: 'November 10 · Atatürk Memorial Day', tr: '10 Kasım Atatürk’ü Anma Günü' },
+    description: {
+      en: 'A black ribbon and a flag at half-mast in the corner of every page. No animation, no festive effects — a quiet moment of respect.',
+      tr: 'Her sayfanın köşesinde siyah bir kurdele ve yarıya indirilmiş bir bayrak. Animasyon yok, şenlikli efekt yok — sessiz bir saygı anı.',
+    },
+    date: { kind: 'fixed', month: 11, day: 10 },
+    window: [0, 0],
+    priority: 100,
+    solemn: true,
+    sky: ['#1B1D25', '#101117'],
+    accent: '#C9CCD6',
+    palette: ['#FFFFFF'],
+    particles: [],
+    ornaments: [
+      { kind: 'ribbon', slot: 'top-left' },
+      { kind: 'halfmast', slot: 'bottom-right' },
+    ],
+    note: { en: 'Still and silent all day.', tr: 'Gün boyu sabit ve sessiz.' },
+  },
+
   // ───────────────────────── Celebrations ─────────────────────────
   {
     id: 'new-year',
@@ -246,6 +298,45 @@ export const THEMES: ThemeDef[] = [
     palette: ['#C48BFF', '#FFE066', '#E9D5FF'],
     particles: ['petal'],
     ornaments: [{ kind: 'tulips', slot: 'bottom-left' }],
+  },
+  {
+    id: 'mothers-day',
+    category: 'celebrations',
+    name: { en: 'Mother’s Day Bouquet', tr: 'Anneler Günü Buketi' },
+    occasion: { en: 'Mother’s Day', tr: 'Anneler Günü' },
+    description: {
+      en: 'Soft pink petals and floating hearts, with a bouquet of tulips tucked into the corner.',
+      tr: 'Yumuşak pembe yapraklar ve süzülen kalpler, köşeye iliştirilmiş bir lale buketiyle.',
+    },
+    date: { kind: 'nthWeekday', month: 5, weekday: 0, n: 2 }, // 2nd Sunday of May
+    window: [1, 0],
+    priority: 30,
+    sky: ['#3A1A33', '#1E0E1C'],
+    accent: '#FF8FB1',
+    palette: ['#FFC2D9', '#FF8FB1', '#FFE4EF', '#FF5D8F'],
+    particles: ['petal', 'heart'],
+    ornaments: [
+      { kind: 'tulips', slot: 'bottom-left' },
+      { kind: 'hearts', slot: 'top-right' },
+    ],
+  },
+  {
+    id: 'fathers-day',
+    category: 'celebrations',
+    name: { en: 'Father’s Day Cheers', tr: 'Babalar Günü Kutlaması' },
+    occasion: { en: 'Father’s Day', tr: 'Babalar Günü' },
+    description: {
+      en: 'Cool blue and gold confetti with a stack of gifts in the corner — a cheerful thank-you.',
+      tr: 'Serin mavi ve altın konfeti, köşede bir yığın hediye — neşeli bir teşekkür.',
+    },
+    date: { kind: 'nthWeekday', month: 6, weekday: 0, n: 3 }, // 3rd Sunday of June
+    window: [1, 0],
+    priority: 30,
+    sky: ['#14243F', '#0C1628'],
+    accent: '#7CC6FF',
+    palette: ['#7CC6FF', '#4F8BFF', '#FFC247', '#FFFFFF'],
+    particles: ['confetti', 'sparkle'],
+    ornaments: [{ kind: 'gifts', slot: 'bottom-right' }],
   },
   {
     id: 'earth-day',
@@ -384,7 +475,7 @@ export const THEME_BY_ID: Record<string, ThemeDef> = Object.fromEntries(THEMES.m
 export const CATEGORIES: { id: Category | 'all'; label: Localized }[] = [
   { id: 'all', label: { en: 'All themes', tr: 'Tüm temalar' } },
   { id: 'seasonal', label: { en: 'Seasonal', tr: 'Mevsimsel' } },
-  { id: 'national', label: { en: 'National Days', tr: 'Milli Bayramlar' } },
+  { id: 'national', label: { en: 'National Days', tr: 'Milli Günler' } },
   { id: 'holidays', label: { en: 'Holidays', tr: 'Bayramlar & Tatiller' } },
   { id: 'celebrations', label: { en: 'Celebrations', tr: 'Kutlamalar' } },
   { id: 'custom', label: { en: 'Custom Themes', tr: 'Özel Temalar' } },
@@ -415,9 +506,19 @@ export const EFFECTS: Record<EffectId, { label: Localized; type: 'particle' | 'o
   sun: { label: { en: 'Summer sun', tr: 'Yaz güneşi' }, type: 'ornament' },
   kite: { label: { en: 'Kite', tr: 'Uçurtma' }, type: 'ornament' },
   lanterns: { label: { en: 'Lanterns', tr: 'Fenerler' }, type: 'ornament' },
+  ribbon: { label: { en: 'Black ribbon', tr: 'Siyah kurdele' }, type: 'ornament' },
+  halfmast: { label: { en: 'Flag at half-mast', tr: 'Yarıya indirilmiş bayrak' }, type: 'ornament' },
 };
 
 /** Effects a theme uses, particles first. */
 export function themeEffects(theme: ThemeDef): EffectId[] {
   return [...theme.particles, ...theme.ornaments.map((o) => o.kind)];
 }
+
+/** The named dates a theme celebrates (one for most themes, several for e.g. Kandil nights). */
+export function occasionsOf(theme: ThemeDef): OccasionDef[] {
+  return theme.occasions ?? [{ id: theme.id, occasion: theme.occasion, date: theme.date }];
+}
+
+/** Every built-in occasion id, for "n of N enabled" counts. */
+export const BUILT_IN_OCCASION_IDS = THEMES.filter((t) => t.category !== 'custom').flatMap((t) => occasionsOf(t).map((o) => o.id));

@@ -1,9 +1,12 @@
-import { THEMES, THEME_BY_ID } from '../data/themes';
-import type { Localized, Settings, ThemeDef } from './types';
+import { THEMES, THEME_BY_ID, occasionsOf } from '../data/themes';
+import { hijriToGregorian } from './hijri';
+import type { DateRule, Localized, Settings, ThemeDef } from './types';
 
 const DAY = 86_400_000;
 
 export interface Occasion {
+  /** Stable id used to enable/disable this occasion (theme id, sub-occasion id or custom day id). */
+  id: string;
   key: string;
   theme: ThemeDef;
   name: Localized;
@@ -40,14 +43,21 @@ export function easterSunday(year: number): Date {
   return new Date(year, month - 1, day);
 }
 
-export function occurrence(theme: ThemeDef, year: number): Date | null {
-  const rule = theme.date;
-  if (rule.kind === 'fixed') return new Date(year, rule.month - 1, rule.day);
-  if (rule.kind === 'easter') return easterSunday(year);
-  const md = rule.dates[year];
-  if (!md) return null;
-  const [m, d] = md.split('-').map(Number);
-  return new Date(year, m - 1, d);
+/** Every date in `year` that a rule produces (Hijri dates can occur twice in one year). */
+export function occurrences(rule: DateRule, year: number): Date[] {
+  switch (rule.kind) {
+    case 'fixed':
+      return [new Date(year, rule.month - 1, rule.day)];
+    case 'easter':
+      return [easterSunday(year)];
+    case 'nthWeekday': {
+      const first = new Date(year, rule.month - 1, 1);
+      const shift = (rule.weekday - first.getDay() + 7) % 7;
+      return [new Date(year, rule.month - 1, 1 + shift + (rule.n - 1) * 7)];
+    }
+    case 'hijri':
+      return hijriToGregorian(year, rule.month, rule.day, rule.weekday, rule.offset);
+  }
 }
 
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -59,25 +69,29 @@ export function listOccasions(settings: Settings, now: Date = new Date()): Occas
   for (const year of [y - 1, y, y + 1]) {
     for (const theme of THEMES) {
       if (theme.category === 'custom') continue;
-      if (settings.disabledOccasions.includes(theme.id)) continue;
-      const date = occurrence(theme, year);
-      if (!date) continue;
-      out.push({
-        key: `${theme.id}:${year}`,
-        theme,
-        name: theme.name,
-        occasion: theme.occasion,
-        date,
-        start: addDays(date, -theme.window[0]),
-        end: addDays(date, theme.window[1] + 1),
-        custom: false,
-      });
+      for (const def of occasionsOf(theme)) {
+        if (settings.disabledOccasions.includes(def.id)) continue;
+        for (const date of occurrences(def.date, year)) {
+          out.push({
+            id: def.id,
+            key: `${def.id}:${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`,
+            theme,
+            name: theme.occasions ? def.occasion : theme.name,
+            occasion: def.occasion,
+            date,
+            start: addDays(date, -theme.window[0]),
+            end: addDays(date, theme.window[1] + 1),
+            custom: false,
+          });
+        }
+      }
     }
     for (const c of settings.customDays) {
       if (settings.disabledOccasions.includes(c.id)) continue;
       const theme = THEME_BY_ID[c.baseThemeId] ?? THEME_BY_ID.birthday;
       const date = new Date(year, c.month - 1, c.day);
       out.push({
+        id: c.id,
         key: `${c.id}:${year}`,
         theme: { ...theme, priority: 50 },
         name: { en: c.name, tr: c.name },
@@ -118,11 +132,14 @@ export function upcoming(settings: Settings, now: Date = new Date(), includeSeas
   );
 }
 
-/** The occasion the popup counts down to: the active one if its big day is still ahead, else the next one. */
+/**
+ * The occasion the popup counts down to: the active one if its big day is still
+ * ahead, else the next one. Memorial days are never counted down to.
+ */
 export function countdownTarget(settings: Settings, now: Date = new Date()): Occasion | null {
   const active = resolveActive(settings, now).occasion;
-  if (active && active.date > now) return active;
-  return upcoming(settings, now, false).find((o) => o.date > now && o.key !== active?.key) ?? null;
+  if (active && active.date > now && !active.theme.solemn) return active;
+  return upcoming(settings, now, false).find((o) => o.date > now && o.key !== active?.key && !o.theme.solemn) ?? null;
 }
 
 export function splitDuration(ms: number) {

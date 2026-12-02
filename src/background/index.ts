@@ -19,7 +19,7 @@ async function refresh(settings?: Settings) {
   const live = s.enabled && !!active.theme && !snoozed;
   await chrome.action.setBadgeBackgroundColor({ color: live ? '#FFC247' : '#3A3F52' });
   await chrome.action.setBadgeTextColor?.({ color: live ? '#11131B' : '#F5F5F7' });
-  await chrome.action.setBadgeText({ text: live ? '✦' : snoozed ? 'zz' : '' });
+  await chrome.action.setBadgeText({ text: live ? (active.theme?.solemn ? '' : '✦') : snoozed ? 'zz' : '' });
   // Wake up exactly when a snooze ends so the badge (and tabs) come back on time.
   if (snoozed) await chrome.alarms.create(SNOOZE_ALARM, { when: s.snoozeUntil! });
   else await chrome.alarms.clear(SNOOZE_ALARM);
@@ -37,8 +37,18 @@ async function daily() {
     chrome.notifications.create(`start:${active.occasion.key}`, {
       type: 'basic',
       iconUrl: 'icons/icon-128.png',
-      title: tr ? `${active.occasion.name.tr} başladı ✨` : `${active.occasion.name.en} is live ✨`,
-      message: tr ? 'Web siteleriniz bugün için süslendi.' : 'Your favourite websites have been decorated for the occasion.',
+      title: active.occasion.theme.solemn
+        ? active.occasion.occasion[s.language]
+        : tr
+          ? `${active.occasion.name.tr} başladı ✨`
+          : `${active.occasion.name.en} is live ✨`,
+      message: active.occasion.theme.solemn
+        ? tr
+          ? 'Saygıyla anıyoruz. PixelMagic bugün sade ve sabit bir görünüme geçti.'
+          : 'In remembrance. PixelMagic has switched to a quiet, still look for today.'
+        : tr
+          ? 'Web siteleriniz bugün için süslendi.'
+          : 'Your favourite websites have been decorated for the occasion.',
     });
     await chrome.storage.local.set({ lastNotified: active.occasion.key });
   }

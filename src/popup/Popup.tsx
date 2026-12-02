@@ -124,7 +124,11 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
             className={cn('h-[136px] transition-[filter,opacity] duration-500', !live && 'opacity-60 grayscale-[0.7]')}
           />
           <div className="absolute left-2 top-8 flex gap-1.5">
-            {live ? (
+            {live && theme.solemn ? (
+              <Badge tone="muted" className="bg-ink/70 backdrop-blur">
+                {t('common.today')}
+              </Badge>
+            ) : live ? (
               <Badge tone="green" dot pulse className="bg-ink/70 backdrop-blur">
                 {t('common.live')}
               </Badge>

@@ -3,7 +3,7 @@ import {
   ArrowRight, BatteryLow, Bell, BellRing, CalendarCheck, CalendarDays, Database, Download, ExternalLink, Eye, Gauge, Globe, Info, Keyboard, Languages, Lock, PartyPopper, Play,
   MessageSquareHeart, Power, RotateCcw, ShieldCheck, Sparkles, Star, Wand2, type LucideIcon,
 } from 'lucide-react';
-import { THEMES } from '../../data/themes';
+import { BUILT_IN_OCCASION_IDS } from '../../data/themes';
 import { nextNewYear, playNewYearMoment } from '../../engine/moment';
 import { useI18n } from '../../lib/i18n';
 import { resetSettings, hasChrome } from '../../lib/storage';
@@ -77,8 +77,7 @@ export function SettingsPage({ section }: { section: string | null }) {
   }, []);
 
   const n = (k: keyof typeof settings.notifications, v: boolean) => update((s) => ({ notifications: { ...s.notifications, [k]: v } }));
-  const builtIn = THEMES.filter((th) => th.category !== 'custom');
-  const enabledCount = builtIn.filter((th) => !settings.disabledOccasions.includes(th.id)).length;
+  const enabledCount = BUILT_IN_OCCASION_IDS.filter((id) => !settings.disabledOccasions.includes(id)).length;
 
   const exportSettings = () => {
     const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
@@ -157,7 +156,7 @@ export function SettingsPage({ section }: { section: string | null }) {
               <SettingRow
                 icon={CalendarDays}
                 title={t('settings.manageDays')}
-                description={t('settings.manageDaysSub', { n: enabledCount, total: builtIn.length })}
+                description={t('settings.manageDaysSub', { n: enabledCount, total: BUILT_IN_OCCASION_IDS.length })}
                 control={
                   <Button size="sm" iconRight={ArrowRight} onClick={() => go('days')}>
                     {t('nav.days')}

@@ -16,7 +16,7 @@ export function buildConfig(
     edgesOnly: settings.edgesOnly,
     particles: o ? o.particles : true,
     ornaments: o ? o.ornaments : true,
-    still: !!opts.still || !!opts.reducedMotion,
+    still: !!opts.still || !!opts.reducedMotion || !!theme.solemn,
     maxFps: settings.batterySaver ? 30 : 60,
     fadeNearCursor: settings.fadeNearCursor,
   };

@@ -38,7 +38,7 @@ export function SpecialDays({ openAdd }: { openAdd: boolean }) {
     const seen = new Set<string>();
     const all = listOccasions({ ...settings, disabledOccasions: [] }, now).filter((o) => o.end > now && o.date < horizon);
     return all.filter((o) => {
-      const id = o.custom ? o.key.split(':')[0] : o.theme.id;
+      const id = o.id;
       if (seen.has(id)) return false;
       seen.add(id);
       return true;
@@ -54,7 +54,7 @@ export function SpecialDays({ openAdd }: { openAdd: boolean }) {
     return [...m.entries()];
   }, [items, locale]);
 
-  const idOf = (o: Occasion) => (o.custom ? o.key.split(':')[0] : o.theme.id);
+  const idOf = (o: Occasion) => o.id;
   const toggle = (id: string, on: boolean) => update((s) => ({ disabledOccasions: on ? s.disabledOccasions.filter((x) => x !== id) : [...s.disabledOccasions, id] }));
 
   const daysInMonth = new Date(2028, month, 0).getDate(); // leap-safe

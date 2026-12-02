@@ -29,7 +29,9 @@ export type OrnamentKind =
   | 'balloons'
   | 'sun'
   | 'kite'
-  | 'lanterns';
+  | 'lanterns'
+  | 'ribbon'
+  | 'halfmast';
 
 export type EffectId = ParticleKind | OrnamentKind;
 
@@ -41,7 +43,21 @@ export type AnimationStyle = 'gentle' | 'lively' | 'whimsical';
 export type DateRule =
   | { kind: 'fixed'; month: number; day: number }
   | { kind: 'easter' }
-  | { kind: 'table'; dates: Record<number, string> }; // year -> "MM-DD" (lunar calendars)
+  /** e.g. 2nd Sunday of May. weekday: 0 = Sunday … 6 = Saturday. */
+  | { kind: 'nthWeekday'; month: number; weekday: number; n: number }
+  /**
+   * A date on the Hijri (Umm al-Qura) calendar. With `weekday`, the first such
+   * weekday on/after month/day is used. `offset` shifts by whole days — Kandil
+   * nights are marked on the day whose evening begins the holy night.
+   */
+  | { kind: 'hijri'; month: number; day: number; weekday?: number; offset?: number };
+
+/** One named date. Most themes have one; a theme like Kandil nights has several. */
+export interface OccasionDef {
+  id: string;
+  occasion: Localized;
+  date: DateRule;
+}
 
 export interface ThemeDef {
   id: string;
@@ -50,6 +66,10 @@ export interface ThemeDef {
   occasion: Localized;
   description: Localized;
   date: DateRule;
+  /** Several named dates sharing this theme's look (each can be toggled on its own). */
+  occasions?: OccasionDef[];
+  /** Memorial days: no motion, no festive wording, no countdown. */
+  solemn?: boolean;
   /** Days before / after the occasion date during which the theme is live. */
   window: [number, number];
   /** Higher wins when two windows overlap (holiday beats season). */

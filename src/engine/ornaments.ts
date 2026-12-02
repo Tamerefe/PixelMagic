@@ -64,6 +64,34 @@ function bunting(width: number): OrnamentArt {
 }
 
 const STATIC: Record<Exclude<OrnamentKind, 'lights' | 'bunting'>, () => OrnamentArt> = {
+  // Memorial ornaments: deliberately still (no pm-* animation classes).
+  ribbon: () => {
+    const a = 'M35 9 C19 9 15 27 26 43 L53 93';
+    const b = 'M35 9 C51 9 55 27 44 43 L17 93';
+    const edge = 'stroke="#E8E9EE" stroke-opacity=".55" stroke-width="12.5"';
+    const body = 'stroke="#0E0F14" stroke-width="10"';
+    return {
+      w: 70,
+      h: 100,
+      svg: svg(
+        70,
+        100,
+        `<g fill="none" stroke-linejoin="round"><path d="${a}" ${edge}/><path d="${a}" ${body}/><path d="${b}" ${edge}/><path d="${b}" ${body}/></g>`,
+      ),
+    };
+  },
+  halfmast: () => ({
+    w: 110,
+    h: 150,
+    svg: svg(
+      110,
+      150,
+      `<defs><linearGradient id="pmhm" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+       <rect x="10" y="8" width="4" height="142" rx="2" fill="#D9D9E0"/><circle cx="12" cy="7" r="4.5" fill="#B9BCC6"/>
+       <svg x="14" y="76" width="84" height="56" viewBox="0 0 150 100">${TR_FLAG}</svg>
+       <rect x="14" y="76" width="84" height="56" fill="url(#pmhm)"/>`,
+    ),
+  }),
   flag: () => ({
     w: 110,
     h: 140,
