@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PixelMagic · Live page demo</title>
+    <style>
+      body { margin: 0; font: 16px/1.65 Georgia, 'Times New Roman', serif; background: #fbfaf7; color: #222; }
+      nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 32px; border-bottom: 1px solid #eee; background: #fff; position: sticky; top: 0; }
+      nav b { font: 700 20px system-ui, sans-serif; letter-spacing: -0.02em; }
+      nav a { margin-left: 22px; color: #444; text-decoration: none; font: 500 14px system-ui, sans-serif; }
+      main { max-width: 680px; margin: 48px auto; padding: 0 24px; }
+      h1 { font-size: 40px; line-height: 1.15; margin: 0 0 12px; }
+      .meta { color: #888; font: 14px system-ui, sans-serif; }
+      .subscribe { display: flex; gap: 8px; margin: 32px 0; }
+      .subscribe input { flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font: 15px system-ui; }
+      .subscribe button { padding: 10px 16px; background: #222; color: #fff; border: 0; border-radius: 8px; font: 600 14px system-ui; cursor: pointer; }
+      footer { padding: 40px 32px 90px; text-align: center; color: #888; font: 14px system-ui; }
+      #switcher { position: fixed; left: 16px; bottom: 16px; font: 13px system-ui; background: #11131b; color: #f5f5f7; padding: 8px 10px; border-radius: 10px; z-index: 10; }
+      #switcher select { margin-left: 6px; }
+    </style>
+  </head>
+  <body>
+    <nav><b>The Daily Read</b><span><a href="#">World</a><a href="#">Culture</a><a href="#">Tech</a><a href="#">Subscribe</a></span></nav>
+    <main>
+      <p class="meta">December 1, 2026 · 6 min read</p>
+      <h1>Why small rituals make the winter feel shorter</h1>
+      <p>When the evenings draw in, we reach for little traditions: the first mug of salep, string lights in the window, a playlist we only allow ourselves in December. Psychologists say these rituals give shape to the darkest weeks of the year.</p>
+      <p>“Anticipation is half the joy,” says one researcher we spoke to. Counting down to a date — a holiday, a birthday, a reunion — gives the days in between a sense of momentum.</p>
+      <div class="subscribe"><input placeholder="you@example.com" aria-label="Email" /><button>Subscribe</button></div>
+      <p>Not every ritual has to be grand. A walk at the same time each evening, a phone call every Sunday, or decorating your desk with something seasonal can be enough to mark time passing in a gentle way.</p>
+      <p>And if the screen is where you spend your day, maybe the screen deserves a little celebration too.</p>
+    </main>
+    <footer>© 2026 The Daily Read · <a href="#">Privacy</a> · <a href="#">Contact</a></footer>
+    <label id="switcher">PixelMagic demo theme<select id="theme"></select></label>
+    <script type="module" src="/src/demo/main.ts"></script>
+  </body>
+</html>

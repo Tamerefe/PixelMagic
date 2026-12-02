@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="pm-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC247"/>
+      <stop offset="1" stop-color="#FF963D"/>
+    </linearGradient>
+    <radialGradient id="pm-shine" cx="0.25" cy="0.15" r="0.9">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="pm-cut">
+      <rect width="128" height="128" fill="#fff"/>
+      <path d="M52 112 L102 62" stroke="#000" stroke-width="24" stroke-linecap="round"/>
+      <path d="M176 0 H200 V200 H0 V176 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#pm-tile)"/>
+  <rect width="128" height="128" rx="30" fill="url(#pm-shine)"/>
+  <g mask="url(#pm-cut)" fill="none" stroke="#11131B" stroke-linejoin="round">
+    <rect x="18" y="34" width="74" height="60" rx="12" stroke-width="8.5"/>
+    <path d="M18 51 H92" stroke-width="7"/>
+  </g>
+  <circle cx="30" cy="42.5" r="3.2" fill="#11131B"/>
+  <circle cx="40" cy="42.5" r="3.2" fill="#11131B"/>
+  <path d="M40 66 Q40 76 50 76 Q40 76 40 86 Q40 76 30 76 Q40 76 40 66 Z" fill="#11131B"/>
+  <path d="M56 108 L94 70" stroke="#11131B" stroke-width="11" stroke-linecap="round"/>
+  <path d="M100 64 L104 60" stroke="#FFF8E8" stroke-width="11" stroke-linecap="round"/>
+  <path d="M104 14 Q104 32 122 32 Q104 32 104 50 Q104 32 86 32 Q104 32 104 14 Z" fill="#11131B"/>
+  <path d="M117 52 Q117 58 123 58 Q117 58 117 64 Q117 58 111 58 Q117 58 117 52 Z" fill="#11131B"/>
+  <circle cx="84" cy="14" r="3" fill="#11131B"/>
+</svg>

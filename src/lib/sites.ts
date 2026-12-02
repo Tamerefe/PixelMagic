@@ -1,0 +1,41 @@
+import type { Settings } from './types';
+
+export type SiteReason = 'active' | 'paused' | 'blocked' | 'not-allowed' | 'restricted' | 'no-theme';
+
+/** Pages where Chrome never lets extensions inject content. */
+const RESTRICTED = [/^chrome:/, /^chrome-extension:/, /^edge:/, /^about:/, /^view-source:/, /^https:\/\/chromewebstore\.google\.com/, /^https:\/\/chrome\.google\.com\/webstore/];
+
+export function normalizeHost(input: string): string {
+  let s = input.trim().toLowerCase();
+  if (!s) return '';
+  try {
+    if (!/^[a-z]+:\/\//.test(s)) s = `https://${s}`;
+    return new URL(s).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+/** `github.com` in a list matches `github.com` and `gist.github.com`. */
+export function hostMatches(list: string[], host: string): string | undefined {
+  return list.find((entry) => host === entry || host.endsWith(`.${entry}`));
+}
+
+export function isRestrictedUrl(url: string) {
+  return RESTRICTED.some((r) => r.test(url));
+}
+
+export function siteStatus(settings: Settings, url: string | undefined, hasTheme: boolean): SiteReason {
+  if (!url || isRestrictedUrl(url)) return 'restricted';
+  if (!settings.enabled) return 'paused';
+  const host = normalizeHost(url);
+  if (hostMatches(settings.blocklist, host)) return 'blocked';
+  if (settings.siteMode === 'allowlist' && !hostMatches(settings.allowlist, host)) return 'not-allowed';
+  if (!hasTheme) return 'no-theme';
+  return 'active';
+}
+
+export function overrideFor(settings: Settings, host: string) {
+  const key = Object.keys(settings.siteOverrides).find((k) => host === k || host.endsWith(`.${k}`));
+  return key ? { key, value: settings.siteOverrides[key] } : null;
+}
