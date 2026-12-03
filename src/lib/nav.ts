@@ -12,4 +12,4 @@ export function openApp(route: string) {
 }
 
 export const FEEDBACK_URL = 'mailto:hello@pixelmagic.app?subject=PixelMagic%20feedback';
-export const VERSION = '1.0.0';
+export { version as VERSION } from '../../package.json';

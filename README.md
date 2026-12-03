@@ -1,5 +1,7 @@
 # PixelMagic — Make Every Day Special
 
+![Version](https://img.shields.io/github/package-json/v/Tamerefe/PixelMagic) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 A browser extension for **Chrome, Edge and Firefox** (Manifest V3) that decorates the websites you visit for holidays and special days — snow at Christmas, flags on Republic Day, hearts on Valentine's Day — without getting in the way of the page.
 
 ## Shortcuts & quick controls
@@ -82,7 +84,23 @@ src/popup/                   Toolbar popup (380px)
 src/options/                 Full-page app: gallery, customize, special days, websites, settings, brand kit
 ```
 
+## Versioning
+
+The version lives in **one place: `package.json`**. It is copied into the extension manifest automatically before every build, and shown in the popup and Settings. To release a new version:
+
+```
+npm version patch   # 1.1.0 → 1.1.1  bug fixes
+npm version minor   # 1.1.0 → 1.2.0  new features
+npm version major   # 1.1.0 → 2.0.0  breaking changes
+```
+
+Each command updates `package.json` and `public/manifest.json`, commits them and creates a `vX.Y.Z` git tag. Then add an entry to [CHANGELOG.md](CHANGELOG.md), run `npm run package` and push with `git push --follow-tags`.
+
 ## Before publishing
 
 - Replace the placeholder feedback address `hello@pixelmagic.app` in `src/lib/nav.ts`, and point the store links in `src/lib/platform.ts` at PixelMagic's own listings once they exist.
 - The Firefox add-on ID `pixelmagic@pixelmagic.app` (in `scripts/firefox.mjs`) becomes permanent with the first upload to addons.mozilla.org — change it before then if you prefer another.
+
+## License
+
+[MIT](LICENSE) © 2026 B. Tamer Akipek
