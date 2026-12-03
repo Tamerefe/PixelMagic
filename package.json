@@ -20,12 +20,13 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && vite build --config vite.content.config.ts && node scripts/firefox.mjs",
     "preview": "vite preview",
-    "zip": "node scripts/zip.mjs dist pixelmagic-chrome && node scripts/zip.mjs dist-firefox pixelmagic-firefox",
+    "zip": "node scripts/zip.mjs dist pixelmagic-chrome && node scripts/zip.mjs dist-firefox pixelmagic-firefox && node scripts/zip-source.mjs && node scripts/checksums.mjs",
     "package": "npm run build && npm run zip",
     "lint:firefox": "web-ext lint --source-dir dist-firefox",
     "start:firefox": "web-ext run --source-dir dist-firefox --start-url about:debugging#/runtime/this-firefox",
     "prebuild": "node scripts/sync-version.mjs",
-    "version": "node scripts/sync-version.mjs && git add public/manifest.json"
+    "version": "node scripts/sync-version.mjs && git add public/manifest.json",
+    "store:images": "node scripts/store-shots.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

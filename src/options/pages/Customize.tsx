@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Feather, Globe, Monitor, MousePointer2, Pause, PanelsTopLeft, Play, Shuffle, Smartphone, Sparkles, Wand2, Zap, type LucideIcon } from 'lucide-react';
 import { EFFECTS, THEMES, THEME_BY_ID, themeEffects } from '../../data/themes';
 import { useI18n, type TKey } from '../../lib/i18n';
@@ -22,6 +22,18 @@ export function Customize() {
   const toast = useToast();
   const saved = useMemo(() => pickDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(saved);
+
+  // Follow the saved settings while the user hasn't edited anything: they load
+  // asynchronously after the first render (and can change from another tab).
+  // Without this, opening this page directly showed the defaults as "unsaved
+  // changes", and Apply would have overwritten the user's real settings.
+  const lastSaved = useRef(saved);
+  const savedKey = JSON.stringify(saved);
+  useEffect(() => {
+    setDraft((d) => (JSON.stringify(d) === JSON.stringify(lastSaved.current) ? saved : d));
+    lastSaved.current = saved;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedKey]);
   const [themeId, setThemeId] = useState(resolveActive(settings).theme?.id ?? 'christmas');
   const [after, setAfter] = useState(true);
   const [playing, setPlaying] = useState(true);

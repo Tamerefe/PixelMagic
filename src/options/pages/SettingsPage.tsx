@@ -7,7 +7,7 @@ import { BUILT_IN_OCCASION_IDS } from '../../data/themes';
 import { nextNewYear, playNewYearMoment } from '../../engine/moment';
 import { useI18n, type TKey } from '../../lib/i18n';
 import { resetSettings, hasChrome } from '../../lib/storage';
-import { FEEDBACK_URL, VERSION } from '../../lib/nav';
+import { PRIVACY_URL, VERSION, feedbackUrl } from '../../lib/nav';
 import { STORE_URL, openPermissionSettings, openShortcutSettings } from '../../lib/platform';
 import { cn } from '../../lib/cn';
 import type { Lang } from '../../lib/types';
@@ -308,6 +308,11 @@ export function SettingsPage({ section }: { section: string | null }) {
                 </li>
               ))}
             </ul>
+            <div className="px-5 pb-4">
+              <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gold hover:underline">
+                {t('settings.privacyPolicy')} <ExternalLink size={12} aria-hidden />
+              </a>
+            </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
               <Database size={15} className="text-fg-faint" aria-hidden />
               <span className="mr-auto text-[12.5px] text-fg-muted">{t('settings.data')}</span>
@@ -353,7 +358,7 @@ export function SettingsPage({ section }: { section: string | null }) {
                 className="w-full resize-none rounded-xl border border-line-strong bg-ink/60 px-3 py-2 text-[13px] text-fg placeholder:text-fg-faint focus:border-gold/50 focus:outline-none focus:ring-2 focus:ring-gold/20"
               />
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button variant="primary" icon={MessageSquareHeart} onClick={() => window.open(`${FEEDBACK_URL}&body=${encodeURIComponent(feedback)}`)}>
+                <Button variant="primary" icon={MessageSquareHeart} onClick={() => window.open(feedbackUrl(feedback))}>
                   {t('settings.feedback')}
                 </Button>
                 <Button icon={Star} iconRight={ExternalLink} onClick={() => window.open(STORE_URL)}>

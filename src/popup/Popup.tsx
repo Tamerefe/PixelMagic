@@ -6,7 +6,7 @@ import { countdownTarget, resolveActive, upcoming } from '../lib/occasions';
 import { hostMatches, isSnoozed, normalizeHost, siteStatus, snoozeTarget, type SiteReason } from '../lib/sites';
 import { hasChrome } from '../lib/storage';
 import { useSettings, useNow } from '../lib/useSettings';
-import { FEEDBACK_URL, VERSION, openApp } from '../lib/nav';
+import { VERSION, feedbackUrl, openApp } from '../lib/nav';
 import { cn } from '../lib/cn';
 import type { Settings } from '../lib/types';
 import { LogoMark, Wordmark } from '../ui/Logo';
@@ -17,7 +17,8 @@ import { Countdown } from '../ui/Countdown';
 const DEV_URL = 'https://github.com/trending';
 
 function useCurrentTabUrl() {
-  const [url, setUrl] = useState<string | undefined>(hasChrome ? undefined : DEV_URL);
+  // Outside the extension (dev server / store screenshots) a ?url= parameter stands in for the current tab.
+  const [url, setUrl] = useState<string | undefined>(hasChrome ? undefined : (new URLSearchParams(location.search).get('url') ?? DEV_URL));
   useEffect(() => {
     if (!hasChrome || !chrome.tabs) return;
     chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => setUrl(tab?.url));
@@ -239,7 +240,7 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
       <footer className="relative mt-3 flex items-center border-t border-line px-2 py-1.5">
         <FooterLink icon={SettingsIcon} label={t('nav.settings')} onClick={() => openApp('/settings')} />
         <FooterLink icon={Info} label={t('popup.about')} onClick={() => openApp('/settings?section=about')} />
-        <FooterLink icon={MessageSquareHeart} label={t('popup.feedback')} onClick={() => window.open(FEEDBACK_URL)} />
+        <FooterLink icon={MessageSquareHeart} label={t('popup.feedback')} onClick={() => window.open(feedbackUrl())} />
         <span className="ml-auto flex items-center gap-1 pr-2 text-[11px] text-fg-faint">
           <Sparkles size={11} aria-hidden /> v{VERSION}
         </span>

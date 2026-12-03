@@ -17,6 +17,8 @@ All notable changes to PixelMagic are listed here. The format follows
 - **New occasions:** Mother's Day, Father's Day and the five Kandil nights (Regaip, Miraç, Berat, Kadir Gecesi, Mevlid).
 - **November 10 memorial mode:** a still, respectful look (black ribbon, flag at half-mast), no countdown and no festive wording.
 - Weekly preview notification.
+- Privacy policy ([PRIVACY.md](PRIVACY.md)), linked from Settings.
+- Feedback now opens a pre-filled GitHub issue; store images and listing texts in `store/`.
 
 ### Changed
 - Ramazan and Kurban Bayramı dates are computed from the Hijri calendar for every year instead of a fixed table.
@@ -24,6 +26,7 @@ All notable changes to PixelMagic are listed here. The format follows
 - The version number now lives only in `package.json`.
 
 ### Fixed
+- Opening Customize directly (e.g. from the popup) no longer shows the default values as unsaved changes — applying them could have overwritten your settings.
 - String lights no longer hang over site headers (search boxes, sign-in links).
 - Ornaments no longer cover text in Firefox.
 - White snow is visible on light-coloured websites.

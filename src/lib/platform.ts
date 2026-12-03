@@ -7,7 +7,8 @@ import { hasChrome } from './storage';
  */
 export const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
 
-export const STORE_URL = isFirefox ? 'https://addons.mozilla.org/firefox/' : 'https://chromewebstore.google.com/';
+/** Until the store listings exist, these search the stores for PixelMagic. Replace with the listing URLs once published. */
+export const STORE_URL = isFirefox ? 'https://addons.mozilla.org/firefox/search/?q=PixelMagic' : 'https://chromewebstore.google.com/search/PixelMagic';
 
 /** Opens the browser's keyboard-shortcut settings for extensions. */
 export function openShortcutSettings() {

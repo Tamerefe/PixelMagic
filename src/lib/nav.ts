@@ -11,5 +11,15 @@ export function openApp(route: string) {
   }
 }
 
-export const FEEDBACK_URL = 'mailto:hello@pixelmagic.app?subject=PixelMagic%20feedback';
-export { version as VERSION } from '../../package.json';
+import { version } from '../../package.json';
+
+export { version as VERSION };
+export const REPO_URL = 'https://github.com/Tamerefe/PixelMagic';
+export const PRIVACY_URL = `${REPO_URL}/blob/main/PRIVACY.md`;
+
+/** A pre-filled GitHub issue: the user's message plus the version and browser, which they can still edit. */
+export function feedbackUrl(message = '') {
+  const browser = /firefox\/(\d+)/i.exec(navigator.userAgent)?.[0] ?? /edg\/(\d+)/i.exec(navigator.userAgent)?.[0] ?? /chrome\/(\d+)/i.exec(navigator.userAgent)?.[0] ?? 'unknown';
+  const body = `${message.trim() || '<!-- What happened, or what would you like to see? -->'}\n\n---\nPixelMagic ${version} · ${browser.replace('/', ' ')}`;
+  return `${REPO_URL}/issues/new?title=${encodeURIComponent('Feedback: ')}&body=${encodeURIComponent(body)}`;
+}

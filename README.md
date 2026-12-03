@@ -96,10 +96,14 @@ npm version major   # 1.1.0 → 2.0.0  breaking changes
 
 Each command updates `package.json` and `public/manifest.json`, commits them and creates a `vX.Y.Z` git tag. Then add an entry to [CHANGELOG.md](CHANGELOG.md), run `npm run package` and push with `git push --follow-tags`.
 
-## Before publishing
+## Releasing
 
-- Replace the placeholder feedback address `hello@pixelmagic.app` in `src/lib/nav.ts`, and point the store links in `src/lib/platform.ts` at PixelMagic's own listings once they exist.
-- The Firefox add-on ID `pixelmagic@pixelmagic.app` (in `scripts/firefox.mjs`) becomes permanent with the first upload to addons.mozilla.org — change it before then if you prefer another.
+Store texts, screenshots, reviewer notes and a step-by-step guide (in Turkish) are in [`store/`](store/README.md). The privacy policy is [PRIVACY.md](PRIVACY.md).
+
+| Command | What it does |
+| --- | --- |
+| `npm run package` | Build and write the Chrome, Firefox and source zips plus `SHA256SUMS.txt` to `release/` |
+| `npm run store:images` | Regenerate the store screenshots and promo images (EN/TR) |
 
 ## License
 
