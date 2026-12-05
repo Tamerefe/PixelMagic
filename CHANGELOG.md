@@ -5,9 +5,14 @@ All notable changes to PixelMagic are listed here. The format follows
 [Semantic Versioning](https://semver.org/): **major** for breaking changes,
 **minor** for new features, **patch** for fixes.
 
-## [1.1.0] — 2026-12-03
+## [1.1.0] — 2026-12-05
 
 ### Added
+- **Sensitive-page protection** (on by default): PixelMagic never runs on banking, payment and checkout pages, e-Devlet and tax sites, or any page with a card-number, CVV or SMS-code field — including forms that appear later. Optionally also on sign-in pages. Toggle in Websites or Settings → Privacy.
+- **Page-aware decorations:** falling decorations stay in the empty space around a page — they pass behind text, images, videos and controls instead of over them.
+- **Settling snow:** snow piles up along the top edge of videos and large images (never on the picture itself), and sweeping the cursor over it brushes it off.
+- **Cursor play:** flakes drift away from the mouse pointer.
+- **Automatic performance tuning:** on slower machines the animation quietly drops to 30 (or 20) frames per second.
 - **Firefox support** (Firefox 140+): `npm run build` now also produces `dist-firefox/`, and `npm run package` zips both builds.
 - **Celebration reactions:** a small themed burst when you like, share, save or reply on any site. Buttons are recognised by their accessibility labels and never modified; each kind can be switched off in Settings or per site.
 - **Keyboard shortcut** Alt+Shift+D to turn decorations on or off from any tab.
@@ -26,6 +31,8 @@ All notable changes to PixelMagic are listed here. The format follows
 - The version number now lives only in `package.json`.
 
 ### Fixed
+- Decorations start reliably on heavy pages that load slowly (e.g. video sites).
+- With “reduce motion”, the still frame now uses the current page layout.
 - Opening Customize directly (e.g. from the popup) no longer shows the default values as unsaved changes — applying them could have overwritten your settings.
 - String lights no longer hang over site headers (search boxes, sign-in links).
 - Ornaments no longer cover text in Firefox.

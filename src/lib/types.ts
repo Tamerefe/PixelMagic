@@ -120,9 +120,19 @@ export interface Settings {
   animationStyle: AnimationStyle;
   disabledEffects: EffectId[];
   edgesOnly: boolean;
+  /** Keep particles off text, media and controls: they only show in empty space. */
+  respectContent: boolean;
+  /** Let snow settle on the top edges of videos and images. */
+  snowPiles: boolean;
+  /** Cursor wind and brushing settled snow off. */
+  cursorPlay: boolean;
   respectReducedMotion: boolean;
   batterySaver: boolean;
   fadeNearCursor: boolean;
+  /** Never run on banking, payment/checkout and government pages (or pages with card fields). */
+  protectSensitive: boolean;
+  /** Also stay off sign-in pages (any page with a password field). */
+  protectLogins: boolean;
   siteMode: 'everywhere' | 'allowlist';
   allowlist: string[];
   blocklist: string[];

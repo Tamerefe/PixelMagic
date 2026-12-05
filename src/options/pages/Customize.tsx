@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Feather, Globe, Monitor, MousePointer2, Pause, PanelsTopLeft, Play, Shuffle, Smartphone, Sparkles, Wand2, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Feather, Globe, Monitor, MousePointer2, Pause, PanelsTopLeft, Play, Shuffle, Smartphone, Sparkles, Wand2, Zap, Layers, Snowflake, Wind, type LucideIcon } from 'lucide-react';
 import { EFFECTS, THEMES, THEME_BY_ID, themeEffects } from '../../data/themes';
 import { useI18n, type TKey } from '../../lib/i18n';
 import { resolveActive } from '../../lib/occasions';
@@ -12,7 +12,7 @@ import { useToast } from '../../ui/Toast';
 import { useApp } from '../App';
 import { go } from '../router';
 
-const DRAFT_KEYS = ['intensity', 'density', 'animationStyle', 'disabledEffects', 'edgesOnly', 'fadeNearCursor', 'autoActivate', 'siteMode'] as const;
+const DRAFT_KEYS = ['intensity', 'density', 'animationStyle', 'disabledEffects', 'edgesOnly', 'respectContent', 'snowPiles', 'cursorPlay', 'fadeNearCursor', 'autoActivate', 'siteMode'] as const;
 type Draft = Pick<Settings, (typeof DRAFT_KEYS)[number]>;
 const pickDraft = (s: Settings): Draft => Object.fromEntries(DRAFT_KEYS.map((k) => [k, s[k]])) as Draft;
 
@@ -131,6 +131,14 @@ export function Customize() {
           <Card>
             <CardHeader icon={PanelsTopLeft} title={t('customize.behaviour')} />
             <div className="pb-2">
+              <SettingRow icon={Layers} title={t('customize.respect')} description={t('customize.respectSub')} control={<Switch checked={draft.respectContent} onChange={(v) => set('respectContent', v)} label={t('customize.respect')} />} />
+              <SettingRow
+                icon={Snowflake}
+                title={t('customize.piles')}
+                description={t('customize.pilesSub')}
+                control={<Switch checked={draft.respectContent && draft.snowPiles} disabled={!draft.respectContent} onChange={(v) => set('snowPiles', v)} label={t('customize.piles')} />}
+              />
+              <SettingRow icon={Wind} title={t('customize.cursor')} description={t('customize.cursorSub')} control={<Switch checked={draft.cursorPlay} onChange={(v) => set('cursorPlay', v)} label={t('customize.cursor')} />} />
               <SettingRow icon={PanelsTopLeft} title={t('customize.edges')} description={t('customize.edgesSub')} control={<Switch checked={draft.edgesOnly} onChange={(v) => set('edgesOnly', v)} label={t('customize.edges')} />} />
               <SettingRow icon={MousePointer2} title={t('customize.fade')} description={t('customize.fadeSub')} control={<Switch checked={draft.fadeNearCursor} onChange={(v) => set('fadeNearCursor', v)} label={t('customize.fade')} />} />
               <SettingRow icon={Wand2} title={t('customize.auto')} description={t('customize.autoSub')} control={<Switch checked={draft.autoActivate} onChange={(v) => set('autoActivate', v)} label={t('customize.auto')} />} />

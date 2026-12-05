@@ -4,6 +4,8 @@ PixelMagic decorates the websites you visit for holidays and special days — sn
 
 ## Highlights
 
+- 🔐 **Leaves your money alone:** never runs on banking, payment and checkout pages, or anywhere a card number is asked for.
+- ❄️ **Page-aware:** snow falls only in the empty space — behind text and videos, never over them — and settles on top of videos and images. Sweep the cursor to brush it off.
 - 🎄 **23 themes** that switch on by themselves on the right day: seasons, holidays, celebrations and Turkish national days, including Ramazan and Kurban Bayramı and the Kandil nights (computed from the Hijri calendar for every year).
 - ❤️ **Celebration reactions:** a small themed burst when you like, share or save something on any site. Buttons are recognised by their accessibility labels and never modified.
 - 🎆 **New Year's Eve countdown** with fireworks at midnight.

@@ -6,6 +6,9 @@ A browser extension for **Chrome, Edge and Firefox** (Manifest V3) that decorate
 
 ## Shortcuts & quick controls
 
+- **Sensitive pages:** never runs on banking, payment and checkout pages (or any page with card / SMS-code fields); optional for sign-in pages.
+- **Page-aware:** decorations stay in the empty space — behind text, images and videos — and snow settles on top of videos; sweep the cursor over it to brush it off.
+
 - **Alt+Shift+D** turns decorations on or off from any tab. Change it at `chrome://extensions/shortcuts` (Chrome/Edge) or in Firefox via *Add-ons → ⚙ → Manage Extension Shortcuts*.
 - **Snooze** for an hour or the rest of the day from the popup or by right-clicking the toolbar icon.
 - **Right-click any page** to turn decorations off or on for that site.

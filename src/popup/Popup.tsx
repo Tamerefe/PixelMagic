@@ -16,14 +16,23 @@ import { Countdown } from '../ui/Countdown';
 
 const DEV_URL = 'https://github.com/trending';
 
-function useCurrentTabUrl() {
+function useCurrentTab() {
   // Outside the extension (dev server / store screenshots) a ?url= parameter stands in for the current tab.
   const [url, setUrl] = useState<string | undefined>(hasChrome ? undefined : (new URLSearchParams(location.search).get('url') ?? DEV_URL));
+  const [pageStatus, setPageStatus] = useState<string | null>(null);
   useEffect(() => {
     if (!hasChrome || !chrome.tabs) return;
-    chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => setUrl(tab?.url));
+    chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+      setUrl(tab?.url);
+      // The page knows more than its address (e.g. a card form on a shop's checkout step).
+      if (tab?.id !== undefined)
+        chrome.tabs
+          .sendMessage(tab.id, { type: 'pixelmagic:status' })
+          .then((r: { status?: string } | undefined) => setPageStatus(r?.status ?? null))
+          .catch(() => undefined);
+    });
   }, []);
-  return url;
+  return { url, pageStatus };
 }
 
 /** The keys actually bound to the toggle command (the user may have changed them). */
@@ -51,6 +60,7 @@ const SITE_TEXT: Record<SiteReason, TKey> = {
   active: 'popup.siteActive',
   paused: 'popup.sitePaused',
   snoozed: 'popup.siteSnoozed',
+  sensitive: 'popup.siteSensitive',
   blocked: 'popup.siteBlocked',
   'not-allowed': 'popup.siteNotAllowed',
   restricted: 'popup.siteRestricted',
@@ -60,7 +70,7 @@ const SITE_TEXT: Record<SiteReason, TKey> = {
 function PopupBody({ settings, update }: { settings: Settings; update: (p: Partial<Settings> | ((s: Settings) => Partial<Settings>)) => void }) {
   const { t, l, fmtDate } = useI18n();
   const now = useNow(60_000);
-  const url = useCurrentTabUrl();
+  const { url, pageStatus } = useCurrentTab();
   const active = useMemo(() => resolveActive(settings, now), [settings, now]);
   const target = useMemo(() => countdownTarget(settings, now), [settings, now]);
   const upcomingCount = useMemo(() => upcoming(settings, now).filter((o) => o.date.getTime() - now.getTime() < 90 * 86400000).length, [settings, now]);
@@ -70,7 +80,7 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
   const shortcut = useShortcut();
   const fmtTime = (ms: number) => new Intl.DateTimeFormat(settings.language === 'tr' ? 'tr-TR' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(ms);
   const host = url ? normalizeHost(url) : '';
-  const status = siteStatus(settings, url, !!active.theme);
+  const status: SiteReason = pageStatus === 'sensitive' ? 'sensitive' : siteStatus(settings, url, !!active.theme);
 
   const toggleSite = () => {
     if (status === 'blocked') {
@@ -220,7 +230,7 @@ function PopupBody({ settings, update }: { settings: Settings; update: (p: Parti
             <p className="truncate text-[13px] font-medium text-fg">{host}</p>
             <p className={cn('truncate text-[11.5px]', status === 'active' ? 'text-ok' : 'text-fg-muted')}>{t(SITE_TEXT[status])}</p>
           </div>
-          {status !== 'restricted' && status !== 'paused' && status !== 'snoozed' && (
+          {status !== 'restricted' && status !== 'paused' && status !== 'snoozed' && status !== 'sensitive' && (
             <Button size="sm" variant={status === 'blocked' || status === 'not-allowed' ? 'primary' : 'secondary'} onClick={toggleSite}>
               {status === 'blocked' ? t('popup.includeSite') : status === 'not-allowed' ? t('popup.allowSite') : t('popup.excludeSite')}
             </Button>

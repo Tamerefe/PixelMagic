@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Ban, CircleCheck, CircleSlash, Globe, Layers, ListChecks, MousePointerClick, Plus, ScanEye, ShieldCheck, Sparkles, Trash2, Video, X, type LucideIcon } from 'lucide-react';
+import {
+  Ban, CircleCheck, CircleSlash, Globe, Layers, ListChecks, MousePointerClick, Plus, ScanEye, ShieldCheck, Sparkles, Trash2, Video, X, Landmark, CreditCard, KeyRound, Lock, type LucideIcon,
+} from 'lucide-react';
 import { useI18n, type TKey } from '../../lib/i18n';
 import { resolveActive } from '../../lib/occasions';
 import { hostMatches, normalizeHost, overrideFor, siteStatus, type SiteReason } from '../../lib/sites';
 import { cn } from '../../lib/cn';
 import { isFirefox } from '../../lib/platform';
 import type { Settings } from '../../lib/types';
-import { Badge, Button, Card, CardHeader, IconButton, PageHeader, Slider, Switch, TextInput } from '../../ui/primitives';
+import { Badge, Button, Card, CardHeader, IconButton, PageHeader, SettingRow, Slider, Switch, TextInput } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
 import { useApp } from '../App';
 
@@ -16,6 +18,7 @@ const STATUS: Record<SiteReason, { key: TKey; tone: 'green' | 'muted' | 'red' | 
   'not-allowed': { key: 'sites.statusNotAllowed', tone: 'muted', icon: CircleSlash },
   paused: { key: 'sites.statusPaused', tone: 'muted', icon: CircleSlash },
   snoozed: { key: 'sites.statusSnoozed', tone: 'muted', icon: CircleSlash },
+  sensitive: { key: 'sites.statusSensitive', tone: 'gold', icon: ShieldCheck },
   'no-theme': { key: 'sites.statusNoTheme', tone: 'gold', icon: CircleCheck },
   restricted: { key: 'sites.statusRestricted', tone: 'muted', icon: Ban },
 };
@@ -147,6 +150,39 @@ export function Sites({ host: hostParam }: { host: string | null }) {
               </button>
             );
           })}
+        </div>
+      </Card>
+
+      {/* Sensitive pages */}
+      <Card className="mb-6">
+        <CardHeader icon={ShieldCheck} title={t('sites.sensitive')} subtitle={t('sites.sensitiveSub')} />
+        <div className="pb-2">
+          <SettingRow
+            icon={Lock}
+            title={t('sites.sensitiveOn')}
+            description={t('sites.sensitiveOnSub')}
+            control={<Switch checked={settings.protectSensitive} onChange={(v) => update({ protectSensitive: v })} label={t('sites.sensitiveOn')} />}
+          />
+          <SettingRow
+            icon={KeyRound}
+            title={t('sites.loginsOn')}
+            description={t('sites.loginsOnSub')}
+            control={<Switch checked={settings.protectSensitive && settings.protectLogins} disabled={!settings.protectSensitive} onChange={(v) => update({ protectLogins: v })} label={t('sites.loginsOn')} />}
+          />
+        </div>
+        <div className={cn('flex flex-wrap gap-1.5 border-t border-line px-5 py-3 transition-opacity', !settings.protectSensitive && 'opacity-40')}>
+          {(
+            [
+              [Landmark, 'sites.cat.bank'],
+              [CreditCard, 'sites.cat.payment'],
+              [ShieldCheck, 'sites.cat.government'],
+              [Lock, 'sites.cat.fields'],
+            ] as const
+          ).map(([Icon, key]) => (
+            <Badge key={key} tone="gold" icon={Icon}>
+              {t(key)}
+            </Badge>
+          ))}
         </div>
       </Card>
 

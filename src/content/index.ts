@@ -4,7 +4,8 @@ import { resolveActive } from '../lib/occasions';
 import { playNewYearMoment } from '../engine/moment';
 import { playBurst } from '../engine/burst';
 import { recognize } from '../lib/reactions';
-import { isSnoozed, normalizeHost, overrideFor, siteStatus } from '../lib/sites';
+import { isSnoozed, normalizeHost, overrideFor, siteStatus, type SiteReason } from '../lib/sites';
+import { sensitiveIn, sensitivePage } from '../lib/sensitive';
 import { loadSettings, onSettingsChange } from '../lib/storage';
 import type { Settings, ThemeDef } from '../lib/types';
 
@@ -26,9 +27,15 @@ import type { Settings, ThemeDef } from '../lib/types';
   let reactions: { theme: ThemeDef; kinds: Settings['reactions'] } | null = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  let lastSettings: Settings | null = null;
+
   function apply(settings: Settings) {
+    lastSettings = settings;
     const active = resolveActive(settings);
-    const status = siteStatus(settings, location.href, !!active.theme);
+    let status: SiteReason = siteStatus(settings, location.href, !!active.theme);
+    // Banking / payment pages are recognised by their address (above) and by their fields:
+    // a card number, CVV or one-time-code field anywhere means "leave this page alone".
+    if (status === 'active' && settings.protectSensitive !== false && sensitivePage(document, settings.protectLogins)) status = 'sensitive';
     lastStatus = status;
 
     // Come back by ourselves the moment a snooze ends (the worker also clears it).
@@ -110,9 +117,44 @@ import type { Settings, ThemeDef } from '../lib/types';
     { capture: true, passive: true },
   );
 
-  const start = () => loadSettings().then(apply);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-  else start();
+  let started = false;
+  // A card / CVV / SMS-code field added later (a shop's checkout step, a payment popup) stops
+  // everything immediately. MutationObserver callbacks aren't throttled like timers are.
+  new MutationObserver((records) => {
+    if (!lastSettings || lastStatus !== 'active' || lastSettings.protectSensitive === false) return;
+    for (const r of records) {
+      for (const n of Array.from(r.addedNodes)) {
+        if (n instanceof Element && sensitiveIn(n, lastSettings.protectLogins)) return apply(lastSettings);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  // One more look once everything (including scripts that build forms) has loaded.
+  window.addEventListener('load', () => lastSettings && lastStatus === 'active' && apply(lastSettings), { once: true });
+
+  // Pages also change address without reloading: re-check that every 1.5s as a backstop.
+  let lastHref = location.href;
+  window.setInterval(() => {
+    if (!lastSettings || lastStatus !== 'active') {
+      if (lastSettings && location.href !== lastHref) apply(lastSettings);
+      lastHref = location.href;
+      return;
+    }
+    const changedUrl = location.href !== lastHref;
+    lastHref = location.href;
+    if (changedUrl || (lastSettings.protectSensitive !== false && sensitivePage(document, lastSettings.protectLogins))) apply(lastSettings);
+  }, 1500);
+
+  const start = () => {
+    if (started) return;
+    started = true;
+    void loadSettings().then(apply);
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+    // Some heavy pages stream their HTML for a long time; once there is a body, don't wait forever.
+    const early = () => (document.body ? start() : window.setTimeout(early, 500));
+    window.setTimeout(early, 2500);
+  } else start();
 
   onSettingsChange(apply);
   reduced.addEventListener('change', start);

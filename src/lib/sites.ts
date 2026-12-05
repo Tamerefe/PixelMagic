@@ -1,6 +1,7 @@
+import { sensitiveUrl } from './sensitive';
 import type { Settings } from './types';
 
-export type SiteReason = 'active' | 'paused' | 'snoozed' | 'blocked' | 'not-allowed' | 'restricted' | 'no-theme';
+export type SiteReason = 'active' | 'paused' | 'snoozed' | 'sensitive' | 'blocked' | 'not-allowed' | 'restricted' | 'no-theme';
 
 /** Pages where Chrome, Edge or Firefox never let extensions inject content. */
 const RESTRICTED = [
@@ -33,6 +34,7 @@ export function siteStatus(settings: Settings, url: string | undefined, hasTheme
   if (!url || isRestrictedUrl(url)) return 'restricted';
   if (!settings.enabled) return 'paused';
   if (isSnoozed(settings)) return 'snoozed';
+  if (settings.protectSensitive !== false && sensitiveUrl(url)) return 'sensitive';
   const host = normalizeHost(url);
   if (hostMatches(settings.blocklist, host)) return 'blocked';
   if (settings.siteMode === 'allowlist' && !hostMatches(settings.allowlist, host)) return 'not-allowed';

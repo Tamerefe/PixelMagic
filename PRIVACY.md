@@ -1,6 +1,6 @@
 # PixelMagic Privacy Policy
 
-*Effective: December 3, 2026 · [Türkçe aşağıda](#pixelmagic-gizlilik-politikası)*
+*Effective: December 5, 2026 · [Türkçe aşağıda](#pixelmagic-gizlilik-politikası)*
 
 PixelMagic is a browser extension that decorates the websites you visit for holidays and special days. It is built to work entirely on your device.
 
@@ -30,8 +30,10 @@ You can export all of your settings as a file, or reset them, from **Settings �
 To decorate a page without getting in the way, the extension does a few things **locally, in your browser, and never stores or sends the results anywhere**:
 
 - **The site's address.** It reads the domain of the current page (e.g. `github.com`) to apply your allowed and excluded website lists.
-- **Where things are on the page.** It checks whether a corner of the page contains links, buttons, form fields, images or text, so ornaments can hide instead of covering them.
+- **Where things are on the screen.** It notes the position and size of text, images, videos, links, buttons and form fields that are currently visible, so decorations stay in the empty space around them and snow can settle on top of a video. Only positions are used — never what the text says or what a video shows.
 - **Celebration reactions.** When you click something, it reads that button's accessibility label (for example "Like" or "Paylaş") to decide whether to play a small animation. It does not read, record or change what you click on, and the website receives your click exactly as before.
+
+- **Banking and payment pages.** To stay off them, it checks the page's address against a built-in list of banking, payment and government sites, and checks whether the page *has* a card-number, CVV or one-time-code field (or, if you turn it on, a password field). Only the presence of such a field is checked — never what is typed into it.
 
 PixelMagic does not read page content, form entries, passwords or browsing history.
 
@@ -66,7 +68,7 @@ Questions or concerns: open an issue at <https://github.com/Tamerefe/PixelMagic/
 
 # PixelMagic Gizlilik Politikası
 
-*Yürürlük tarihi: 3 Aralık 2026*
+*Yürürlük tarihi: 5 Aralık 2026*
 
 PixelMagic, ziyaret ettiğin web sitelerini bayramlar ve özel günler için süsleyen bir tarayıcı eklentisidir. Tamamen kendi cihazında çalışacak şekilde tasarlanmıştır.
 
@@ -96,8 +98,10 @@ Ayarların tarayıcının **eşitleme depolamasını** kullanır. Chrome, Edge v
 Bir sayfayı yoluna çıkmadan süslemek için eklenti birkaç şeyi **yalnızca tarayıcında, yerel olarak yapar ve sonuçları hiçbir yere kaydetmez ya da göndermez:**
 
 - **Sitenin adresi.** İzin verilen ve hariç tutulan site listelerini uygulamak için geçerli sayfanın alan adını (ör. `github.com`) okur.
-- **Sayfada neyin nerede olduğu.** Süsler bağlantıları, düğmeleri, form alanlarını, resimleri veya metni örtmek yerine gizlenebilsin diye sayfanın köşelerinde bunlardan biri olup olmadığına bakar.
+- **Ekranda neyin nerede olduğu.** Süslemeler çevredeki boş alanda kalsın ve kar bir videonun üstünde birikebilsin diye, o an görünen metin, resim, video, bağlantı, düğme ve form alanlarının konumuna ve boyutuna bakar. Yalnızca konumlar kullanılır — metnin ne yazdığı ya da videonun ne gösterdiği asla.
 - **Kutlama tepkileri.** Bir şeye tıkladığında, küçük bir animasyon oynatıp oynatmayacağına karar vermek için o düğmenin erişilebilirlik etiketini (ör. "Beğen" veya "Share") okur. Neye tıkladığını kaydetmez veya değiştirmez; site tıklamanı her zamanki gibi alır.
+
+- **Banka ve ödeme sayfaları.** Bu sayfalardan uzak durmak için sayfanın adresini yerleşik bir banka, ödeme ve kamu siteleri listesiyle karşılaştırır ve sayfada kart numarası, CVV ya da tek kullanımlık kod alanı (açarsan şifre alanı da) *bulunup bulunmadığına* bakar. Yalnızca böyle bir alanın varlığına bakılır — içine yazılanlara asla.
 
 PixelMagic sayfa içeriğini, form girişlerini, şifreleri veya tarama geçmişini okumaz.
 

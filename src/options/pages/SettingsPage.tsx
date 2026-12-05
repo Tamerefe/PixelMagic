@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, BatteryLow, Bell, BellRing, CalendarCheck, CalendarDays, Database, Download, ExternalLink, Eye, Gauge, Globe, Info, Keyboard, Languages, Lock, PartyPopper, Play,
-  Bookmark, Heart, MessageCircle, MessageSquareHeart, MousePointerClick, Power, Repeat2, RotateCcw, ShieldCheck, Sparkles, Star, Wand2, type LucideIcon,
+  ArrowRight, BatteryLow, Bell, BellRing, CalendarCheck, CalendarDays, Database, Download, ExternalLink, Eye, Gauge, Globe, Info, Keyboard, Languages, Lock, PartyPopper, Play, Bookmark, Heart, MessageCircle, MessageSquareHeart, MousePointerClick, Power, Repeat2, RotateCcw, ShieldCheck, Sparkles, Star, Wand2, ShieldAlert, type LucideIcon,
 } from 'lucide-react';
 import { BUILT_IN_OCCASION_IDS } from '../../data/themes';
 import { nextNewYear, playNewYearMoment } from '../../engine/moment';
@@ -308,6 +307,14 @@ export function SettingsPage({ section }: { section: string | null }) {
                 </li>
               ))}
             </ul>
+            <div className="pb-2">
+              <SettingRow
+                icon={ShieldAlert}
+                title={t('sites.sensitiveOn')}
+                description={t('sites.sensitiveOnSub')}
+                control={<Switch checked={settings.protectSensitive} onChange={(v) => update({ protectSensitive: v })} label={t('sites.sensitiveOn')} />}
+              />
+            </div>
             <div className="px-5 pb-4">
               <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gold hover:underline">
                 {t('settings.privacyPolicy')} <ExternalLink size={12} aria-hidden />

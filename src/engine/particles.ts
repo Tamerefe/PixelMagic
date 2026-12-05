@@ -1,4 +1,5 @@
 import type { AnimationStyle, ParticleKind } from '../lib/types';
+import type { LayoutSource, Surface } from './layout';
 
 /**
  * A tiny, dependency-free canvas particle system. Shared by the content
@@ -15,6 +16,10 @@ export interface ParticleOptions {
   scale: number; // size multiplier (previews are smaller)
   edgesOnly: boolean;
   maxFps: number;
+  /** Let snow settle on the top edge of videos and images. */
+  piles?: boolean;
+  /** Particles drift away from the cursor; the cursor brushes settled snow off. */
+  cursor?: boolean;
 }
 
 export interface ShapeParticle {
@@ -32,7 +37,17 @@ export interface ShapeParticle {
   alpha: number;
   life: number; // used by fireworks sparks / sparkles
   maxLife: number;
+  /** Extra sideways drift from cursor wind, decays over time. */
+  wx?: number;
 }
+
+/** Settled snow on one surface: heights per 3px column above its top edge. */
+interface Pile {
+  heights: Float32Array;
+  seen: number;
+}
+
+const PILE_CELL = 3;
 
 interface Rocket {
   x: number;
@@ -79,6 +94,20 @@ export class ParticleField {
   private last = 0;
   private running = false;
   private nextRocket = 0;
+  private layoutSource: LayoutSource | null = null;
+  private piles = new Map<object, Pile>();
+  private debris: ShapeParticle[] = [];
+  private pointer = { x: -9999, y: -9999, vx: 0, vy: 0, t: 0 };
+  /** Every cursor position since the last frame, so a quick sweep brushes its whole path. */
+  private sweep: { x: number; y: number; vx: number }[] = [];
+  private frame = 0;
+  /** Smoothed cost of one frame (ms) and the frame-rate cap it led to. */
+  private cost = 0;
+  private autoFps = 60;
+  /** Smoothed time between animation frames: when the browser itself can't keep up, draw less often. */
+  private gap = 16.7;
+  private prevRaf = 0;
+  private lastLayout: ReturnType<LayoutSource> | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private opts: ParticleOptions) {
     this.ctx = canvas.getContext('2d')!;
@@ -109,13 +138,27 @@ export class ParticleField {
     const loop = (t: number) => {
       if (!this.running) return;
       this.raf = requestAnimationFrame(loop);
-      const minDt = 1000 / this.opts.maxFps;
+      if (this.prevRaf) this.gap = this.gap * 0.95 + Math.min(t - this.prevRaf, 100) * 0.05;
+      this.prevRaf = t;
+      const minDt = 1000 / Math.min(this.opts.maxFps, this.autoFps);
       const elapsed = t - this.last;
       if (elapsed < minDt - 1) return;
       this.last = t;
+      const t0 = performance.now();
       this.step(Math.min(elapsed, 50) / 16.67);
+      this.adapt(performance.now() - t0);
     };
     this.raf = requestAnimationFrame(loop);
+  }
+
+  /** Keeps decorations light on slow machines: expensive frames lower the frame rate; cheap ones restore it. */
+  private adapt(ms: number) {
+    this.cost = this.cost * 0.95 + ms * 0.05;
+    if (this.frame % 60 !== 0) return;
+    // Our own work is too slow, or the browser can't keep up with frames (often: no GPU help).
+    const struggling = this.cost > 6 || (this.autoFps === 60 && this.gap > 24);
+    if (struggling && this.autoFps > 20) this.autoFps = this.autoFps === 60 ? 30 : 20;
+    else if (!struggling && this.cost < 2.5 && this.gap < 19 && this.autoFps < 60) this.autoFps = this.autoFps === 20 ? 30 : 60;
   }
 
   stop() {
@@ -126,12 +169,42 @@ export class ParticleField {
   /** Render a single still frame (reduced motion / paused previews). */
   still() {
     this.populate();
+    // A still frame has no loop running, so it must take the current page layout itself
+    // (and give visible surfaces their settled snow), or it would mask with a stale layout.
+    this.lastLayout = this.layoutSource?.() ?? null;
+    if (this.lastLayout && this.opts.piles && this.opts.kinds.includes('snow')) for (const s of this.lastLayout.surfaces) this.pileFor(s);
     this.draw();
+  }
+
+  /** Where the page's content is (masked out) and which surfaces snow can settle on. */
+  setLayout(source: LayoutSource | null) {
+    this.layoutSource = source;
+    if (!source) this.piles.clear();
+  }
+
+  setPointer(x: number, y: number) {
+    const now = performance.now();
+    const dt = Math.max(8, now - this.pointer.t);
+    if (this.pointer.t && now - this.pointer.t < 120) {
+      this.pointer.vx = ((x - this.pointer.x) / dt) * 16;
+      this.pointer.vy = ((y - this.pointer.y) / dt) * 16;
+    }
+    // Fill in the path between samples (fast moves skip many pixels between events).
+    if (this.opts.cursor && this.pointer.t && now - this.pointer.t < 120) {
+      const steps = Math.min(24, Math.ceil(Math.hypot(x - this.pointer.x, y - this.pointer.y) / 6));
+      for (let k = 1; k <= steps && this.sweep.length < 256; k++) {
+        this.sweep.push({ x: this.pointer.x + ((x - this.pointer.x) * k) / steps, y: this.pointer.y + ((y - this.pointer.y) * k) / steps, vx: this.pointer.vx });
+      }
+    }
+    this.pointer.x = x;
+    this.pointer.y = y;
+    this.pointer.t = now;
   }
 
   destroy() {
     this.stop();
     this.ps = [];
+    this.piles.clear();
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
@@ -249,6 +322,11 @@ export class ParticleField {
   }
 
   private step(dt: number) {
+    this.frame++;
+    const layout = this.layoutSource?.() ?? null;
+    this.lastLayout = layout;
+    const surfaces = layout && this.opts.piles && this.opts.kinds.includes('snow') ? layout.surfaces : null;
+    const wind = !!this.opts.cursor && performance.now() - this.pointer.t < 1500;
     const t = performance.now() / 1000;
     for (let i = 0; i < this.ps.length; i++) {
       const p = this.ps[i];
@@ -265,16 +343,144 @@ export class ParticleField {
           p.y += p.vy * dt;
           if (p.life > p.maxLife) this.ps[i] = this.spawn('sparkle', true);
           continue;
-        default:
-          p.x += (p.vx + Math.sin(p.phase * 3) * 0.45 * p.sway) * dt;
+        default: {
+          const prevY = p.y;
+          if (wind) this.blow(p, dt);
+          p.x += (p.vx + (p.wx ?? 0) + Math.sin(p.phase * 3) * 0.45 * p.sway) * dt;
           p.y += p.vy * dt;
+          if (p.wx) p.wx *= 0.94;
+          if (p.kind === 'snow' && surfaces && this.land(p, prevY, surfaces)) {
+            this.ps[i] = this.spawn('snow', false);
+            continue;
+          }
+        }
       }
       const out = p.vy < 0 ? p.y < -40 : p.y > this.h + 30;
       if (out || p.x < -60 || p.x > this.w + 60) this.ps[i] = this.spawn(p.kind, false);
     }
 
+    if (surfaces) this.tendPiles(surfaces, dt);
+    this.stepDebris(dt);
     if (this.opts.kinds.includes('firework')) this.stepFireworks(dt);
     this.draw();
+  }
+
+  /** Cursor wind: particles near a moving pointer are pushed along and away from it. */
+  private blow(p: ShapeParticle, dt: number) {
+    const dx = p.x - this.pointer.x;
+    const dy = p.y - this.pointer.y;
+    const r = 110 * this.opts.scale;
+    const d2 = dx * dx + dy * dy;
+    if (d2 > r * r) return;
+    const d = Math.sqrt(d2) || 1;
+    const k = (1 - d / r) * 0.9 * dt;
+    const speed = Math.min(14, Math.hypot(this.pointer.vx, this.pointer.vy));
+    p.wx = (p.wx ?? 0) + (dx / d) * k * 1.2 + this.pointer.vx * 0.06 * k;
+    p.y += (dy / d) * k * 0.8 + this.pointer.vy * 0.03 * k * (speed > 1 ? 1 : 0);
+  }
+
+  /** A snowflake that reaches a surface's (pile) top settles there. */
+  private land(p: ShapeParticle, prevY: number, surfaces: Surface[]) {
+    for (const s of surfaces) {
+      if (p.x < s.x || p.x > s.x + s.w) continue;
+      const pile = this.pileFor(s);
+      const col = Math.min(pile.heights.length - 1, Math.max(0, Math.floor((p.x - s.x) / PILE_CELL)));
+      const top = s.y - pile.heights[col];
+      if (prevY < top && p.y >= top - 1) {
+        this.deposit(pile, col, p.size * 1.1);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private pileFor(s: Surface): Pile {
+    const n = Math.max(1, Math.ceil(s.w / PILE_CELL));
+    let pile = this.piles.get(s.key);
+    if (!pile || pile.heights.length !== n) {
+      const next = new Float32Array(n);
+      if (pile) for (let i = 0; i < n; i++) next[i] = pile.heights[Math.floor((i / n) * pile.heights.length)];
+      else {
+        // It has been snowing for a while: start with a thin, uneven dusting that tapers at the corners.
+        const s = this.opts.scale;
+        const phase = Math.random() * 10;
+        for (let i = 0; i < n; i++) {
+          const edge = Math.min(1, i / 6, (n - 1 - i) / 6);
+          next[i] = edge * (4.2 + Math.sin(i * 0.17 + phase) * 1.1 + Math.sin(i * 0.05 + phase * 2) * 1.0) * s;
+        }
+      }
+      pile = { heights: next, seen: this.frame };
+      this.piles.set(s.key, pile);
+    }
+    return pile;
+  }
+
+  /** Adds snow around a column, then lets steep spots slide sideways (a soft, natural mound). */
+  private deposit(pile: Pile, col: number, amount: number) {
+    const h = pile.heights;
+    const max = 13 * this.opts.scale;
+    const spread = 7;
+    for (let i = -spread; i <= spread; i++) {
+      const c = col + i;
+      if (c < 0 || c >= h.length) continue;
+      h[c] = Math.min(max, h[c] + amount * 0.55 * Math.exp(-(i * i) / 14));
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      for (let c = Math.max(1, col - 16); c < Math.min(h.length - 1, col + 16); c++) {
+        const slope = 0.7;
+        if (h[c] - h[c - 1] > slope) {
+          const m = (h[c] - h[c - 1] - slope) / 2;
+          h[c] -= m;
+          h[c - 1] += m;
+        }
+        if (h[c] - h[c + 1] > slope) {
+          const m = (h[c] - h[c + 1] - slope) / 2;
+          h[c] -= m;
+          h[c + 1] += m;
+        }
+      }
+    }
+    // The very ends stay low, so snow looks like it rounds off the corners.
+    h[0] = Math.min(h[0], 1);
+    h[h.length - 1] = Math.min(h[h.length - 1], 1);
+  }
+
+  /** Brush snow off along the cursor's path; forget piles whose surface is gone. */
+  private tendPiles(surfaces: Surface[], dt: number) {
+    const live = new Set<object>();
+    const path = this.sweep.splice(0);
+    for (const s of surfaces) {
+      live.add(s.key);
+      const pile = this.pileFor(s);
+      pile.seen = this.frame;
+      if (!this.opts.cursor) continue;
+      for (const pt of path) {
+        if (pt.x < s.x || pt.x > s.x + s.w || pt.y < s.y - 22 * this.opts.scale || pt.y > s.y + 8) continue;
+        const c0 = Math.floor((pt.x - s.x) / PILE_CELL);
+        for (let c = c0 - 5; c <= c0 + 5; c++) {
+          if (c < 0 || c >= pile.heights.length || pile.heights[c] < 0.6) continue;
+          const removed = pile.heights[c] * 0.85;
+          pile.heights[c] -= removed;
+          if (this.debris.length < 160 && Math.random() < removed / 5) {
+            this.debris.push({ kind: 'snow', x: s.x + c * PILE_CELL, y: s.y - pile.heights[c] - 2, vx: pt.vx * 0.25 + rand(-0.6, 0.6), vy: -rand(0.5, 2) * dt, size: rand(1.6, 3) * this.opts.scale, rot: 0, spin: 0, phase: 0, sway: 0, color: '#FFFFFF', alpha: 1, life: 0, maxLife: rand(50, 90) });
+          }
+        }
+      }
+    }
+    if (this.frame % 60 === 0) for (const [k, pile] of this.piles) if (!live.has(k) && this.frame - pile.seen > 600) this.piles.delete(k);
+  }
+
+  private stepDebris(dt: number) {
+    for (let i = this.debris.length - 1; i >= 0; i--) {
+      const d = this.debris[i];
+      d.life += dt;
+      d.vx *= 0.97;
+      d.vy += 0.12 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.alpha = Math.max(0, 1 - d.life / d.maxLife);
+      if (d.life >= d.maxLife || d.y > this.h + 20) this.debris.splice(i, 1);
+    }
   }
 
   private stepFireworks(dt: number) {
@@ -333,6 +539,62 @@ export class ParticleField {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    for (const d of this.debris) drawShape(ctx, d, this.opts.scale);
+    const layout = this.lastLayout ?? (this.layoutSource ? this.layoutSource() : null);
+    // Content areas (text, media, controls) are cut out, so everything above
+    // appears to pass behind the page's content instead of over it.
+    if (layout && layout.masks.length) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      for (const m of layout.masks) ctx.fillRect(m.x, m.y, m.w, m.h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // Settled snow rests on top of a surface's edge, so it is drawn after the cut-out.
+    if (layout && this.opts.piles && this.opts.kinds.includes('snow')) this.drawPiles(layout.surfaces);
+  }
+
+  private drawPiles(surfaces: Surface[]) {
+    const { ctx } = this;
+    for (const s of surfaces) {
+      const pile = this.piles.get(s.key);
+      if (!pile) continue;
+      const h = pile.heights;
+      let peak = 0;
+      for (let i = 0; i < h.length; i++) peak = Math.max(peak, h[i]);
+      if (peak < 0.4) continue;
+      const base = s.y + 1;
+      // Smooth contour through the column midpoints.
+      const contour = () => {
+        ctx.moveTo(s.x, base);
+        let px = s.x;
+        let py = base - h[0];
+        ctx.lineTo(px, py);
+        for (let i = 1; i < h.length; i++) {
+          const x = s.x + i * PILE_CELL + PILE_CELL / 2;
+          const y = base - h[i];
+          ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+          px = x;
+          py = y;
+        }
+        ctx.lineTo(s.x + s.w, base - h[h.length - 1]);
+      };
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      contour();
+      ctx.lineTo(s.x + s.w, base);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, base - peak, 0, base);
+      g.addColorStop(0, '#FFFFFF');
+      g.addColorStop(1, '#DCE8F6');
+      ctx.fillStyle = g;
+      ctx.fill();
+      // A soft blue-grey edge keeps white snow readable on white websites.
+      ctx.beginPath();
+      contour();
+      ctx.strokeStyle = 'rgba(96, 130, 180, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
 
   private drawParticle(p: ShapeParticle) {

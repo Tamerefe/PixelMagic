@@ -2,7 +2,8 @@ import type { Settings, SiteOverride, ThemeDef } from '../lib/types';
 import type { DecorConfig } from './decorator';
 
 export function buildConfig(
-  settings: Pick<Settings, 'intensity' | 'density' | 'animationStyle' | 'disabledEffects' | 'edgesOnly' | 'batterySaver' | 'fadeNearCursor'>,
+  settings: Pick<Settings, 'intensity' | 'density' | 'animationStyle' | 'disabledEffects' | 'edgesOnly' | 'batterySaver' | 'fadeNearCursor'> &
+    Partial<Pick<Settings, 'respectContent' | 'snowPiles' | 'cursorPlay'>>,
   theme: ThemeDef,
   opts: { override?: SiteOverride | null; reducedMotion?: boolean; still?: boolean } = {},
 ): DecorConfig {
@@ -19,5 +20,8 @@ export function buildConfig(
     still: !!opts.still || !!opts.reducedMotion || !!theme.solemn,
     maxFps: settings.batterySaver ? 30 : 60,
     fadeNearCursor: settings.fadeNearCursor,
+    respectContent: settings.respectContent ?? true,
+    snowPiles: (settings.respectContent ?? true) && (settings.snowPiles ?? true),
+    cursorPlay: settings.cursorPlay ?? true,
   };
 }

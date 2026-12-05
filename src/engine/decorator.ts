@@ -1,5 +1,6 @@
 import type { AnimationStyle, EffectId, ParticleKind, Slot, ThemeDef } from '../lib/types';
 import { ParticleField } from './particles';
+import { PageContent, previewLayout } from './layout';
 import { ORNAMENT_CSS, ornamentArt, svgNode } from './ornaments';
 
 export interface DecorConfig {
@@ -14,6 +15,9 @@ export interface DecorConfig {
   still: boolean;
   maxFps: number;
   fadeNearCursor: boolean;
+  respectContent: boolean;
+  snowPiles: boolean;
+  cursorPlay: boolean;
 }
 
 type Mode = 'page' | 'preview';
@@ -39,6 +43,7 @@ export class Decorator {
   private canvas: HTMLCanvasElement;
   private layer: HTMLDivElement;
   private field: ParticleField | null = null;
+  private content: PageContent | null = null;
   private cfg: DecorConfig | null = null;
   private ro: ResizeObserver | null = null;
   private timers: number[] = [];
@@ -78,6 +83,9 @@ export class Decorator {
       const onMove = throttle((e: MouseEvent) => this.fadeNear(e.clientX, e.clientY), 60);
       window.addEventListener('mousemove', onMove, { passive: true });
       this.cleanup.push(() => window.removeEventListener('mousemove', onMove));
+      const onPointer = (e: MouseEvent) => this.cfg?.cursorPlay && this.field?.setPointer(e.clientX, e.clientY);
+      window.addEventListener('mousemove', onPointer, { passive: true });
+      this.cleanup.push(() => window.removeEventListener('mousemove', onPointer));
       const onVis = () => this.syncRunning();
       document.addEventListener('visibilitychange', onVis);
       document.addEventListener('fullscreenchange', onVis);
@@ -95,6 +103,13 @@ export class Decorator {
       });
       io.observe(parent);
       this.cleanup.push(() => io.disconnect());
+      const onPointer = (e: PointerEvent) => {
+        if (!this.cfg?.cursorPlay) return;
+        const r = parent.getBoundingClientRect();
+        this.field?.setPointer(e.clientX - r.left, e.clientY - r.top);
+      };
+      parent.addEventListener('pointermove', onPointer, { passive: true });
+      this.cleanup.push(() => parent.removeEventListener('pointermove', onPointer));
     }
   }
 
@@ -112,11 +127,25 @@ export class Decorator {
       scale: this.scale(),
       edgesOnly: cfg.edgesOnly,
       maxFps: cfg.maxFps,
+      piles: cfg.snowPiles,
+      cursor: cfg.cursorPlay,
     };
     if (!this.field) {
       this.field = new ParticleField(this.canvas, pOpts);
       this.field.resize(this.w, this.h);
     } else this.field.setOptions(pOpts);
+
+    // Page awareness: on real pages, map the content; on previews, use the marked mock blocks.
+    if (cfg.respectContent && this.mode === 'page') {
+      if (!this.content) this.content = new PageContent((el) => el.tagName.startsWith('PIXELMAGIC-'), () => this.redrawIfStill());
+      this.field.setLayout(this.content.layout);
+    } else if (cfg.respectContent) {
+      this.field.setLayout(previewLayout(this.parent));
+    } else {
+      this.content?.destroy();
+      this.content = null;
+      this.field.setLayout(null);
+    }
 
     const ornKey = (c: DecorConfig | null) => c && [c.theme.id, c.ornaments, c.disabled.join(), c.density.toFixed(2)].join('|');
     if (ornKey(prev) !== ornKey(cfg)) this.renderOrnaments();
@@ -124,8 +153,16 @@ export class Decorator {
     this.syncRunning();
   }
 
+  /** Still frames (reduced motion, hidden tab) have no loop; redraw them when the page layout changes. */
+  private redrawIfStill() {
+    if (!this.field || !this.cfg) return;
+    const hidden = document.hidden || !!document.fullscreenElement;
+    if (this.cfg.still || hidden) this.field.still();
+  }
+
   destroy() {
     this.field?.destroy();
+    this.content?.destroy();
     this.ro?.disconnect();
     this.timers.forEach(clearInterval);
     this.cleanup.forEach((f) => f());

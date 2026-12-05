@@ -44,6 +44,9 @@ Soft snowfall and twinkling lights at Christmas. Fireworks at New Year. Hearts o
 • English and Turkish
 
 🛡️ NEVER IN YOUR WAY
+• Never runs on banking, payment and checkout pages — or anywhere a card number is asked for
+• Snow falls only in the empty space — behind text and videos, never over them
+• Snow settles on top of videos and images; sweep your cursor to brush it off
 • Decorations can never be clicked — every click goes straight to the website
 • Ornaments hide automatically when they would cover links, buttons, forms or text
 • Everything pauses in fullscreen video and background tabs
@@ -81,6 +84,9 @@ Noel’de yumuşak kar yağışı ve ışıl ışıl ışıklar. Yılbaşında h
 • Türkçe ve İngilizce
 
 🛡️ ASLA YOLUNA ÇIKMAZ
+• Banka, ödeme ve sepet onay sayfalarında — kart numarası istenen hiçbir yerde — çalışmaz
+• Kar yalnızca boş alanlarda yağar — yazının ve videonun arkasından geçer, üstüne gelmez
+• Kar videoların ve görsellerin üstünde birikir; imleçle silkeleyebilirsin
 • Süslemelere tıklanamaz — her tıklama doğrudan siteye gider
 • Süsler bağlantıları, düğmeleri, formları veya metni kapatacaksa kendiliğinden gizlenir
 • Tam ekran videoda ve arka plan sekmelerinde her şey durur
