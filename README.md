@@ -4,16 +4,23 @@
 
 A browser extension for **Chrome, Edge and Firefox** (Manifest V3) that decorates the websites you visit for holidays and special days — snow at Christmas, flags on Republic Day, hearts on Valentine's Day — without getting in the way of the page.
 
-## Shortcuts & quick controls
+![PixelMagic: decorations on a website, with the toolbar popup](store/images/en/1-hero.png)
 
-- **Sensitive pages:** never runs on banking, payment and checkout pages (or any page with card / SMS-code fields); optional for sign-in pages.
+## Features
+
+- **23 themes that switch on by themselves** on the right day: seasons, holidays, celebrations and Turkish national days — including Ramazan and Kurban Bayramı and the Kandil nights, computed from the Hijri calendar for every year — plus your own special days.
 - **Page-aware:** decorations stay in the empty space — behind text, images and videos — and snow settles on top of videos; sweep the cursor over it to brush it off.
+- **Sensitive pages:** never runs on banking, payment and checkout pages (or any page with card / SMS-code fields); optional for sign-in pages.
+- **Celebration reactions:** a small themed burst when you like, share, save or reply on any site — snowflakes at Christmas, hearts on Valentine's Day. Buttons are recognised by their accessibility labels and never modified; each kind can be switched off in Settings or per site.
+- **New Year's Eve:** a 10-second countdown and fireworks at midnight on the tab you're looking at (Settings → Animation preferences, with a "Try it" preview).
+- **November 10 memorial mode:** a still, respectful look with no animation.
+- **Private:** no data collection, no tracking, no network requests — see [PRIVACY.md](PRIVACY.md). English and Turkish.
+
+## Shortcuts & quick controls
 
 - **Alt+Shift+D** turns decorations on or off from any tab. Change it at `chrome://extensions/shortcuts` (Chrome/Edge) or in Firefox via *Add-ons → ⚙ → Manage Extension Shortcuts*.
 - **Snooze** for an hour or the rest of the day from the popup or by right-clicking the toolbar icon.
 - **Right-click any page** to turn decorations off or on for that site.
-- **Celebration reactions:** a small themed burst when you like, share, save or reply on any site — snowflakes at Christmas, hearts on Valentine's Day. Buttons are recognised by their accessibility labels and never modified; each kind can be switched off in Settings or per site.
-- **New Year's Eve:** a 10-second countdown and fireworks at midnight on the tab you're looking at (Settings → Animation preferences, with a "Try it" preview).
 
 ## Kurulum (Türkçe)
 
@@ -59,7 +66,7 @@ This builds both versions and writes, in `release/`:
 | `pixelmagic-chrome-v<version>.zip` | [Chrome Web Store](https://chrome.google.com/webstore/devconsole) and [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge) |
 | `pixelmagic-firefox-v<version>.zip` | [addons.mozilla.org](https://addons.mozilla.org/developers/) |
 
-Run `npm run lint:firefox` first — it runs the same checks addons.mozilla.org does. Bump `version` in `public/manifest.json` before each upload.
+Run `npm run lint:firefox` first — it runs the same checks addons.mozilla.org does. Raise the version before each upload (see [Versioning](#versioning)).
 
 ## Scripts
 
@@ -79,12 +86,14 @@ public/manifest.json         MV3 manifest (Chrome/Edge); scripts/firefox.mjs der
 public/_locales/{en,tr}      Extension name/description shown by the browser
 src/background/              Background script — badge, notifications, shortcut, menus, snooze
 src/content/                 Content script — mounts decorations on web pages
-src/engine/                  Canvas particles, SVG ornaments, New Year moment (shared by pages and previews)
+src/engine/                  Canvas particles, SVG ornaments, page layout awareness, New Year moment
 src/data/themes.ts           Theme catalog and occasion date rules
-src/lib/                     Settings storage, date logic (incl. Hijri calendar), site rules, i18n (EN/TR)
+src/lib/                     Settings, date logic (incl. Hijri calendar), site rules, sensitive pages, reactions, i18n
 src/ui/                      Reusable component system
 src/popup/                   Toolbar popup (380px)
 src/options/                 Full-page app: gallery, customize, special days, websites, settings, brand kit
+scripts/                     Build helpers: Firefox manifest, version sync, zips, checksums, icons, store images
+store/                       Store listing texts, reviewer notes, release notes and store images
 ```
 
 ## Versioning

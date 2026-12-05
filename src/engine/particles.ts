@@ -39,6 +39,8 @@ export interface ShapeParticle {
   maxLife: number;
   /** Extra sideways drift from cursor wind, decays over time. */
   wx?: number;
+  /** 0..1 visibility for whole-shape particles that fade instead of being cut by content. */
+  vis?: number;
 }
 
 /** Settled snow on one surface: heights per 3px column above its top edge. */
@@ -48,6 +50,19 @@ interface Pile {
 }
 
 const PILE_CELL = 3;
+
+/**
+ * Bigger shapes look broken when content cuts through them (half a bat), so they
+ * are never clipped: they fade out while over content and back in once clear.
+ * Small ones (snow, confetti, petals, sparkles) simply pass behind content.
+ */
+const SOLID = new Set<ParticleKind>(['bat', 'balloon', 'heart', 'crescent', 'leaf']);
+
+type Rect = { x: number; y: number; w: number; h: number };
+function hits(masks: Rect[], x: number, y: number, hw: number, hh: number) {
+  for (const m of masks) if (x + hw > m.x && x - hw < m.x + m.w && y + hh > m.y && y - hh < m.y + m.h) return true;
+  return false;
+}
 
 interface Rocket {
   x: number;
@@ -233,6 +248,25 @@ export class ParticleField {
     this.ps = this.ps.filter((p) => this.opts.kinds.includes(p.kind));
   }
 
+  /** A height to fly at that crosses as little content as possible (tries a few, keeps the clearest). */
+  private freeLane(size: number) {
+    const masks = this.lastLayout?.masks;
+    let best = rand(this.h * 0.05, this.h * 0.55);
+    if (!masks?.length) return best;
+    let bestScore = Infinity;
+    for (let k = 0; k < 10; k++) {
+      const y = rand(this.h * 0.04, this.h * 0.7);
+      let score = 0;
+      for (let i = 0; i < 16; i++) if (hits(masks, ((i + 0.5) / 16) * this.w, y, size, size * 0.6)) score++;
+      if (score < bestScore) {
+        bestScore = score;
+        best = y;
+        if (score === 0) break;
+      }
+    }
+    return best;
+  }
+
   private spawnX() {
     if (!this.opts.edgesOnly) return rand(0, this.w);
     const band = Math.max(60, this.w * 0.14);
@@ -312,7 +346,7 @@ export class ParticleField {
       case 'bat':
         base.size = rand(12, 20) * s;
         base.vx = (Math.random() < 0.5 ? -1 : 1) * rand(0.8, 1.6) * sp;
-        base.y = rand(this.h * 0.05, this.h * 0.55);
+        base.y = this.freeLane(base.size);
         base.x = anywhere ? rand(0, this.w) : base.vx > 0 ? -30 : this.w + 30;
         base.alpha = 0.95;
         base.color = '#14101C';
@@ -333,11 +367,23 @@ export class ParticleField {
       p.rot += p.spin * dt;
       p.phase += 0.02 * dt;
       switch (p.kind) {
-        case 'bat':
+        case 'bat': {
           p.x += p.vx * dt;
           p.y += Math.sin(t * 2 + p.phase * 6) * 0.6 * dt;
+          const masks = this.lastLayout?.masks;
+          if (masks?.length) {
+            const ahead = p.x + Math.sign(p.vx) * (p.size * 2.5 + 40);
+            if (hits(masks, ahead, p.y, p.size, p.size * 0.6)) {
+              const up = !hits(masks, ahead, p.y - 40, p.size, p.size * 0.6);
+              const down = !hits(masks, ahead, p.y + 40, p.size, p.size * 0.6);
+              const dir = up ? -1 : down ? 1 : p.y > this.h / 2 ? 1 : -1;
+              p.y += dir * 1.8 * dt;
+            }
+            p.y = Math.max(p.size, Math.min(this.h - p.size, p.y));
+          }
           if (p.x < -50 || p.x > this.w + 50) this.ps[i] = this.spawn('bat', false);
           continue;
+        }
         case 'sparkle':
           p.life += dt;
           p.y += p.vy * dt;
@@ -521,7 +567,9 @@ export class ParticleField {
     const { ctx } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
-    for (const p of this.ps) this.drawParticle(p);
+    const layoutNow = this.lastLayout ?? (this.layoutSource ? this.layoutSource() : null);
+    const masking = !!layoutNow?.masks.length;
+    for (const p of this.ps) if (!(masking && SOLID.has(p.kind))) this.drawParticle(p);
     for (const r of this.rockets) {
       ctx.globalAlpha = 0.9;
       ctx.fillStyle = r.color;
@@ -551,6 +599,21 @@ export class ParticleField {
     }
     // Settled snow rests on top of a surface's edge, so it is drawn after the cut-out.
     if (layout && this.opts.piles && this.opts.kinds.includes('snow')) this.drawPiles(layout.surfaces);
+    // Whole shapes: drawn after the cut-out, fading out over content instead of being sliced.
+    if (masking && layout) {
+      for (const p of this.ps) {
+        if (!SOLID.has(p.kind)) continue;
+        const hw = p.kind === 'bat' ? p.size * 1.05 : p.size * 1.1;
+        const hh = p.kind === 'bat' ? p.size * 0.55 : p.kind === 'balloon' ? p.size * 1.6 : p.size * 1.1;
+        const target = hits(layout.masks, p.x, p.y, hw, hh) ? 0 : 1;
+        p.vis = p.vis === undefined ? target : p.vis + (target - p.vis) * 0.18;
+        if (p.vis < 0.02) continue;
+        const a = p.alpha;
+        p.alpha = a * p.vis;
+        this.drawParticle(p);
+        p.alpha = a;
+      }
+    }
   }
 
   private drawPiles(surfaces: Surface[]) {
@@ -728,6 +791,11 @@ export function drawShape(ctx: CanvasRenderingContext2D, p: ShapeParticle, scale
       if (p.vx < 0) ctx.scale(-1, 1);
       batPath(ctx, p.size, flap);
       ctx.fill();
+      // A faint pumpkin-orange rim keeps dark bats visible on dark websites too.
+      ctx.strokeStyle = 'rgba(255, 150, 70, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
       break;
     }
   }

@@ -31,6 +31,7 @@ All notable changes to PixelMagic are listed here. The format follows
 - The version number now lives only in `package.json`.
 
 ### Fixed
+- Bats, balloons, hearts and leaves are never sliced by page content: they fade out while crossing it, and bats steer around text. Bats also have a faint glow so they show on dark sites.
 - Decorations start reliably on heavy pages that load slowly (e.g. video sites).
 - With “reduce motion”, the still frame now uses the current page layout.
 - Opening Customize directly (e.g. from the popup) no longer shows the default values as unsaved changes — applying them could have overwritten your settings.
